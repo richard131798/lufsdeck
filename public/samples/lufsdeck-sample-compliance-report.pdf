@@ -1,0 +1,223 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>
+endobj
+6 0 obj
+<< /Length 7757 >>
+stream
+0.055 0.067 0.075 rg 36 704 540 62 re f
+1.000 0.333 0.000 rg 36 704 540 3.5 re f
+0.955 0.955 0.945 rg
+BT /F1 14 Tf 50 742 Td (LUFSDECK // LOUDNESS COMPLIANCE CERTIFICATE) Tj ET
+0.720 0.760 0.790 rg
+BT /F2 8 Tf 50 724 Td (ITU-R BS.1770-4  |  EBU TECH 3342 LRA  |  4X HERMITE TRUE PEAK) Tj ET
+BT /F2 7.5 Tf 50 712 Td (ISSUED: 2026-12-15 01:59:42 UTC  |  100% BROWSER-LOCAL RAM) Tj ET
+0.13 0.78 0.44 rg
+BT /F2 10 Tf 438 742 Td (STATUS: PASS) Tj ET
+0.780 0.810 0.830 rg
+BT /F2 8 Tf 438 724 Td (CERT ID: LD-2026-06FE) Tj ET
+0.945 0.941 0.925 rg 36 632 540 62 re f
+0.770 0.760 0.735 RG 0.8 w 36 632 540 62 re S
+0.380 0.400 0.420 rg
+BT /F1 8 Tf 48 678 Td (FILE ANALYZED) Tj ET
+BT /F1 8 Tf 368 678 Td (PRIMARY DELIVERY TARGET) Tj ET
+0.090 0.100 0.110 rg
+BT /F2 9.5 Tf 48 662 Td (lufsdeck-sample-normalized-14lufs.wav) Tj ET
+1.000 0.333 0.000 rg
+BT /F1 9.5 Tf 368 662 Td (Spotify Music Streaming) Tj ET
+0.340 0.360 0.380 rg
+BT /F2 8 Tf 48 644 Td (48000 Hz  |  2 ch  |  6.00 s  |  Crest 12.3 dB) Tj ET
+BT /F2 8 Tf 368 644 Td (Target -14.0 LUFS +/-1.0  |  Trim +0.0 dB) Tj ET
+0.055 0.067 0.075 rg 36 552 128 68 re f
+0.650 0.700 0.730 rg
+BT /F2 7 Tf 46 604 Td (INTEGRATED LOUDNESS) Tj ET
+0.13 0.78 0.44 rg
+BT /F2 15 Tf 46 579 Td (-14.0 LUFS) Tj ET
+0.680 0.720 0.750 rg
+BT /F2 7 Tf 46 562 Td (ST Max: -11.9 | Mom: -11.5) Tj ET
+0.055 0.067 0.075 rg 173 552 128 68 re f
+0.650 0.700 0.730 rg
+BT /F2 7 Tf 183 604 Td (TRUE PEAK 4X OS) Tj ET
+0.96 0.96 0.94 rg
+BT /F2 15 Tf 183 579 Td (-1.67 dBTP) Tj ET
+0.680 0.720 0.750 rg
+BT /F2 7 Tf 183 562 Td (Sample: -1.7 dBFS | Max -1.0) Tj ET
+0.055 0.067 0.075 rg 310 552 128 68 re f
+0.650 0.700 0.730 rg
+BT /F2 7 Tf 320 604 Td (LOUDNESS RANGE LRA) Tj ET
+0.960 0.960 0.940 rg
+BT /F2 15 Tf 320 579 Td (3.6 LU) Tj ET
+0.680 0.720 0.750 rg
+BT /F2 7 Tf 320 562 Td (EBU Tech 3342 10th-95th) Tj ET
+0.055 0.067 0.075 rg 447 552 129 68 re f
+0.650 0.700 0.730 rg
+BT /F2 7 Tf 457 604 Td (RMS / MIN 500ms RMS) Tj ET
+0.960 0.960 0.940 rg
+BT /F2 12 Tf 457 581 Td (-16.3 / -23 dB) Tj ET
+0.680 0.720 0.750 rg
+BT /F2 7 Tf 457 562 Td (500ms Min-Window RMS QC) Tj ET
+0.140 0.150 0.165 rg
+BT /F1 10 Tf 36 528 Td (FULL 10-PLATFORM PASS/FAIL & GAIN-TRIM COMPLIANCE MATRIX) Tj ET
+0.085 0.100 0.112 rg 36 502 540 20 re f
+0.850 0.880 0.900 rg
+BT /F2 7.5 Tf 44 509 Td (PLATFORM / STANDARD) Tj ET
+BT /F2 7.5 Tf 206 509 Td (TARGET) Tj ET
+BT /F2 7.5 Tf 276 509 Td (MAX PEAK) Tj ET
+BT /F2 7.5 Tf 342 509 Td (GAIN TRIM) Tj ET
+BT /F2 7.5 Tf 416 509 Td (PLAYER SHIFT) Tj ET
+BT /F2 7.5 Tf 496 509 Td (VERDICT) Tj ET
+0.960 0.957 0.945 rg 36 474 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 474 m 576 474 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 482 Td (Spotify Music Streaming) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 482 Td (-14.0 LUFS) Tj ET
+BT /F2 8 Tf 276 482 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 482 Td (+0.0 dB) Tj ET
+BT /F2 7.5 Tf 416 482 Td (+0.0 dB) Tj ET
+0.07 0.52 0.28 rg
+BT /F2 8 Tf 496 482 Td (PASS) Tj ET
+0.915 0.910 0.892 rg 36 452 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 452 m 576 452 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 460 Td (YouTube Video & Shorts) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 460 Td (-14.0 LUFS) Tj ET
+BT /F2 8 Tf 276 460 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 460 Td (+0.0 dB) Tj ET
+BT /F2 7.5 Tf 416 460 Td (+0.0 dB) Tj ET
+0.07 0.52 0.28 rg
+BT /F2 8 Tf 496 460 Td (PASS) Tj ET
+0.960 0.957 0.945 rg 36 430 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 430 m 576 430 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 438 Td (Apple Podcasts) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 438 Td (-16.0 LUFS) Tj ET
+BT /F2 8 Tf 276 438 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 438 Td (-2.0 dB) Tj ET
+BT /F2 7.5 Tf 416 438 Td (-2.0 dB) Tj ET
+0.76 0.40 0.04 rg
+BT /F2 8 Tf 496 438 Td (PENALTY) Tj ET
+0.915 0.910 0.892 rg 36 408 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 408 m 576 408 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 416 Td (Apple Music Sound Check) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 416 Td (-16.0 LUFS) Tj ET
+BT /F2 8 Tf 276 416 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 416 Td (-2.0 dB) Tj ET
+BT /F2 7.5 Tf 416 416 Td (-2.0 dB) Tj ET
+0.76 0.40 0.04 rg
+BT /F2 8 Tf 496 416 Td (PENALTY) Tj ET
+0.960 0.957 0.945 rg 36 386 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 386 m 576 386 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 394 Td (TikTok & Instagram Reels) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 394 Td (-14.0 LUFS) Tj ET
+BT /F2 8 Tf 276 394 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 394 Td (+0.0 dB) Tj ET
+BT /F2 7.5 Tf 416 394 Td (+0.0 dB) Tj ET
+0.07 0.52 0.28 rg
+BT /F2 8 Tf 496 394 Td (PASS) Tj ET
+0.915 0.910 0.892 rg 36 364 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 364 m 576 364 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 372 Td (Twitch Live Streaming) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 372 Td (-16.0 LUFS) Tj ET
+BT /F2 8 Tf 276 372 Td (-1.5 dBTP) Tj ET
+BT /F2 8 Tf 342 372 Td (-2.0 dB) Tj ET
+BT /F2 7.5 Tf 416 372 Td (-2.0 dB) Tj ET
+0.07 0.52 0.28 rg
+BT /F2 8 Tf 496 372 Td (PASS) Tj ET
+0.960 0.957 0.945 rg 36 342 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 342 m 576 342 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 350 Td (Audible / ACX Audiobooks) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 350 Td (-20.0 LUFS) Tj ET
+BT /F2 8 Tf 276 350 Td (-3.0 dBTP) Tj ET
+BT /F2 8 Tf 342 350 Td (-6.0 dB) Tj ET
+BT /F2 7.5 Tf 416 350 Td (-6.0 dB) Tj ET
+0.80 0.14 0.14 rg
+BT /F2 8 Tf 496 350 Td (CLIP RISK) Tj ET
+0.915 0.910 0.892 rg 36 320 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 320 m 576 320 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 328 Td (Netflix Broadcast Spec) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 328 Td (-27.0 LKFS) Tj ET
+BT /F2 8 Tf 276 328 Td (-2.0 dBTP) Tj ET
+BT /F2 8 Tf 342 328 Td (-13.0 dB) Tj ET
+BT /F2 7.5 Tf 416 328 Td (-13.0 dB) Tj ET
+0.80 0.14 0.14 rg
+BT /F2 8 Tf 496 328 Td (CLIP RISK) Tj ET
+0.960 0.957 0.945 rg 36 298 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 298 m 576 298 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 306 Td (EBU R128 \(EU Broadcast\)) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 306 Td (-23.0 LUFS) Tj ET
+BT /F2 8 Tf 276 306 Td (-1.0 dBTP) Tj ET
+BT /F2 8 Tf 342 306 Td (-9.0 dB) Tj ET
+BT /F2 7.5 Tf 416 306 Td (-9.0 dB) Tj ET
+0.76 0.40 0.04 rg
+BT /F2 8 Tf 496 306 Td (PENALTY) Tj ET
+0.915 0.910 0.892 rg 36 276 540 22 re f
+0.820 0.810 0.785 RG 0.5 w 36 276 m 576 276 l S
+0.110 0.120 0.130 rg
+BT /F2 8 Tf 44 284 Td (ATSC A/85 \(US Broadcast\)) Tj ET
+0.220 0.240 0.260 rg
+BT /F2 8 Tf 206 284 Td (-24.0 LKFS) Tj ET
+BT /F2 8 Tf 276 284 Td (-2.0 dBTP) Tj ET
+BT /F2 8 Tf 342 284 Td (-10.0 dB) Tj ET
+BT /F2 7.5 Tf 416 284 Td (-10.0 dB) Tj ET
+0.80 0.14 0.14 rg
+BT /F2 8 Tf 496 284 Td (CLIP RISK) Tj ET
+0.760 0.750 0.725 RG 0.8 w 36 274 540 248 re S
+0.945 0.941 0.925 rg 36 116 540 142 re f
+0.770 0.760 0.735 RG 0.8 w 36 116 540 142 re S
+0.140 0.150 0.165 rg
+BT /F1 9 Tf 48 240 Td (ACX AUDIOBOOK 3-POINT QC & DSP METHODOLOGY) Tj ET
+1.000 0.333 0.000 rg
+BT /F2 8 Tf 48 222 Td (RMS -16.3 dB \(OUT\) | PEAK -1.7 dBTP \(HIGH\) | FLOOR -22.5 dBFS \(HIGH\)) Tj ET
+0.280 0.300 0.320 rg
+BT /F2 7.8 Tf 48 202 Td (- K-Weighting Filter: Stage 1 High-Shelf (+4.0 dB @ 1.68 kHz) + Stage 2 RLB High-Pass (38 Hz).) Tj ET
+BT /F2 7.8 Tf 48 186 Td (- Dual Gating: 400ms blocks with 75% overlap, -70.0 LUFS absolute gate, -10.0 LU relative gate.) Tj ET
+BT /F2 7.8 Tf 48 170 Td (- True Peak: 4x cubic Hermite oversampling detects inter-sample arches before AAC/Ogg/MP3 loss.) Tj ET
+BT /F2 7.8 Tf 48 154 Td (- Normalization Export: Transparent brickwall True Peak ceiling + TPDF dithered 16/24-bit PCM WAV.) Tj ET
+BT /F2 7.8 Tf 48 138 Td (- Privacy Guarantee: Measured 100% locally in WebAudio RAM with zero audio file transmission.) Tj ET
+0.770 0.760 0.740 RG 0.8 w 36 74 m 576 74 l S
+1.000 0.333 0.000 rg 36 52 7 7 re f
+0.280 0.300 0.320 rg
+BT /F2 8.5 Tf 50 52 Td (Verified locally with LUFSDeck (LD-2026-06FE)  |  https://lufsdeck.com) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000326 00000 n 
+0000000399 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+8207
+%%EOF

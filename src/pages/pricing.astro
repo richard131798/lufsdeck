@@ -1,0 +1,631 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const pageTitle = 'LUFSDeck Broadcast Master Pack ($29 One-Time)';
+const pageDesc =
+  'Free browser-local ITU-1770 LUFS metering forever, or unlock the $29 one-time Broadcast Master Pack for normalized WAV exports and PDF-1.4 compliance certificates.';
+const canonical = `${SITE.url}/pricing/`;
+const fallbackCheckoutHref =
+  String((SITE as any).payment?.checkoutUrl || '').trim() || '#unlock-box';
+
+const productLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: SITE.productName,
+  description: pageDesc,
+  image: `${SITE.url}/og-cover.png`,
+  sku: 'LUFSDECK-BROADCAST-PACK',
+  brand: {
+    '@type': 'Brand',
+    name: SITE.name,
+  },
+  offers: {
+    '@type': 'Offer',
+    url: canonical,
+    priceCurrency: 'USD',
+    price: SITE.priceUsd.toFixed(2),
+    availability: 'https://schema.org/InStock',
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'US',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 14,
+      returnMethod: 'https://schema.org/ReturnByMail',
+      returnFees: 'https://schema.org/FreeReturn',
+    },
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Pricing', item: canonical },
+  ],
+};
+
+const faqs = [
+  {
+    q: 'Is the $29 Broadcast Master Pack really a one-time payment with no subscription?',
+    a: 'Yes. You pay $29 USD once via Payhip (plus any applicable regional tax) with zero recurring monthly charges and zero minute quotas. By comparison, cloud loudness subscriptions like Auphonic cost $11 to $99 every month.',
+  },
+  {
+    q: 'Does LUFSDeck upload my unreleased music, podcast, or client broadcast audio to any server?',
+    a: 'Never. All ITU-R BS.1770-4 K-weighting metering, true-peak ceiling limiting, 16-bit & 24-bit PCM WAV encoding with TPDF dither, and PDF-1.4 compliance certificate generation run strictly inside your browser RAM.',
+  },
+  {
+    q: 'Can I inspect the actual WAV and PDF certificate quality before paying?',
+    a: 'Yes. Download both unwatermarked sample files in the Verify Output Before You Buy panel on this page, open the PDF certificate in Preview or Acrobat, and drop the normalized -14.0 LUFS WAV directly into your DAW or back into LUFSDeck.',
+  },
+  {
+    q: 'How do I activate my license and what is the refund policy?',
+    a: `Immediately after checkout you receive an instant browser unlock code by email and redirect. Enter that code or your checkout email in the unlock box below. If the pack does not fit your studio workflow, email ${SITE.email} within 14 calendar days for a full refund.`,
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  canonical={canonical}
+  pageType="pricing"
+  jsonLd={[productLd, breadcrumbLd, faqLd]}
+>
+  <div class="ld-chassis-page">
+    <section class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 space-y-10" data-track-sec="pricing_hero">
+      <!-- Header -->
+      <header class="text-center max-w-3xl mx-auto space-y-4">
+        <nav aria-label="Breadcrumb" class="flex items-center justify-center gap-2 font-mono text-xs text-[#6C6F73]">
+          <a href="/" class="hover:underline text-[#FF5500] font-semibold">LUFSDeck</a>
+          <span>/</span>
+          <span class="text-[#16181A] font-semibold">Pricing</span>
+        </nav>
+
+        <div class="inline-flex items-center gap-2 rounded px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider bg-[#0E1113] text-[#4ADE80] border border-[#272D33]">
+          <span>ONE-TIME LICENSE · ZERO MONTHLY MINUTE CAPS</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-[#16181A]">
+          Free Live LUFS Meter.<br />
+          <span class="text-[#FF5500]">$29 Once</span> for WAV &amp; PDF Masters.
+        </h1>
+
+        <p class="text-sm sm:text-base leading-relaxed text-[#4B4E52]">
+          Measure Integrated LUFS, True Peak (dBTP), and Loudness Range locally in your browser forever at $0. Unlock the Broadcast Master Pack once when you need normalized WAV exports and PDF-1.4 client compliance certificates across all 10 streaming and broadcast specs.
+        </p>
+      </header>
+
+      <!-- Two-Column Pricing Grid (Paid Card FIRST on 390px mobile via order-first md:order-none) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch" data-track-sec="pricing_tiers">
+        <!-- Free Tier -->
+        <div class="ld-panel p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-[#E0DED7] text-[#3F4246] border border-[#C5C3BC]">
+                Free Hardware Meter
+              </span>
+              <span class="font-mono text-xs font-bold text-[#15803D]">
+                Zero Signup
+              </span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-baseline gap-2">
+                <span class="text-4xl font-extrabold tracking-tight font-mono tabular-nums text-[#16181A]">$0</span>
+                <span class="text-sm font-medium text-[#6C6F73]">forever · 100% browser-local</span>
+              </div>
+              <p class="text-sm text-[#4B4E52]">
+                Verify loudness targets and spot inter-sample clipping before uploading tracks, podcasts, or videos.
+              </p>
+            </div>
+
+            <ul class="space-y-3 text-sm pt-3 border-t border-[#C5C3BC] text-[#16181A]">
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#15803D] mt-0.5">+</span>
+                <span><strong>Unlimited ITU-R BS.1770-4 Metering</strong> (Integrated LUFS, Short-Term, True Peak dBTP, LRA)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#15803D] mt-0.5">+</span>
+                <span><strong>All 10 Platform Targets</strong> (Spotify, YouTube, Apple Podcasts, ACX, Netflix, EBU R128, ATSC A/85)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#15803D] mt-0.5">+</span>
+                <span><strong>4 Built-In Reference Clips</strong> so you can test the OLED deck in one click</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#15803D] mt-0.5">+</span>
+                <span><strong>Free Telemetry Summary Card</strong> &amp; JSON readout copy for quick mix notes</span>
+              </li>
+            </ul>
+          </div>
+
+          <a href="/#lufs-deck" class="ld-btn-ghost w-full text-center py-3 text-xs sm:text-sm">
+            Launch Free LUFS Hardware Deck ->
+          </a>
+        </div>
+
+        <!-- Paid $29 Broadcast Master Pack (FIRST on 390px mobile) -->
+        <div class="order-first md:order-none ld-panel-pro p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-[#FF5500] text-white">
+                Broadcast Master Pack
+              </span>
+              <span class="font-mono text-xs font-bold text-[#FF5500]">
+                One-Time Payment
+              </span>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-baseline gap-2.5">
+                <span class="text-4xl font-extrabold tracking-tight font-mono tabular-nums text-[#16181A]">{SITE.priceDisplay}</span>
+                <span class="text-sm font-medium text-[#4B4E52]">USD once · no subscription</span>
+              </div>
+              <p class="text-sm text-[#4B4E52]">
+                Production mastering export engine for podcasters, independent musicians, YouTube editors, and post-production houses.
+              </p>
+            </div>
+
+            <ul class="space-y-3 text-sm pt-3 border-t border-[#C5C3BC] text-[#16181A]">
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#FF5500] mt-0.5">+</span>
+                <span><strong>One-Time Payment ($29)</strong> with zero monthly subscription, zero cloud minute caps, and lifetime browser unlock</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#FF5500] mt-0.5">+</span>
+                <span><strong>Browser-Local 16 &amp; 24-Bit LUFS-Normalized WAV Export</strong> with TPDF dither and transparent True-Peak limiter (-1.0, -1.5, -2.0, or -3.0 dBTP)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#FF5500] mt-0.5">+</span>
+                <span><strong>Downloadable PDF-1.4 Compliance Certificates</strong> for broadcast ingest, podcast networks, and mastering clients</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#FF5500] mt-0.5">+</span>
+                <span><strong>All 10 Platform Batch Pass/Fail Matrix</strong> exported cleanly in a single compliance audit sheet</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="font-mono font-bold text-[#FF5500] mt-0.5">+</span>
+                <span><strong>Instant Browser Unlock Code via Payhip</strong> delivered on redirect and by email receipt</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="space-y-3">
+            <a
+              id="pricing-checkout-btn"
+              data-checkout-link
+              data-fallback-checkout={fallbackCheckoutHref}
+              href={fallbackCheckoutHref}
+              class="ld-btn-primary w-full text-center py-3.5 text-sm"
+            >
+              Unlock Broadcast Master Pack ({SITE.priceDisplay} Once) ->
+            </a>
+
+            <p
+              id="pricing-checkout-unconfigured"
+              class="hidden rounded-md px-3.5 py-2.5 text-xs leading-relaxed bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]"
+            >
+              Live Payhip checkout is completing activation. You can measure unlimited tracks free in the <a href="/#lufs-deck" class="font-bold underline">Hardware Deck</a> right now, inspect the sample files below, or email <a href={`mailto:${SITE.email}`} class="font-bold underline">{SITE.email}</a> for immediate Pro Pack access.
+            </p>
+
+            <p class="text-center font-mono text-[11px] text-[#6C6F73]">
+              Instant Payhip unlock code + receipt · <a href="/refund/" class="underline hover:text-[#16181A]">14-day refund policy</a>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verify Output Before You Buy (Real Downloadable PDF + WAV Sample Files) -->
+      <section class="ld-panel p-6 sm:p-8 space-y-6" data-track-sec="pricing_sample_proof">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-[#C5C3BC] pb-4">
+          <div class="space-y-1">
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              VERIFY OUTPUT BEFORE YOU BUY · REAL DOWNLOADABLE SAMPLES
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#16181A]">
+              Inspect Real PDF-1.4 &amp; Normalized -14.0 LUFS WAV Output
+            </h2>
+            <p class="text-xs sm:text-sm text-[#4B4E52] max-w-2xl leading-relaxed">
+              Test our actual deliverables in your own DAW, PDF viewer, or broadcast QC checker before spending a dollar. Both files below are real static exports generated with the LUFSDeck engine.
+            </p>
+          </div>
+          <a href="/platforms/" class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+            All 10 Platform Specs ->
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Sample PDF Proof Card -->
+          <div class="ld-oled p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-[#F8FAFC]">lufsdeck-sample-compliance-report.pdf</span>
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#052E16] text-[#4ADE80]">
+                  PDF-1.4 · PASS
+                </span>
+              </div>
+              <pre class="rounded-md p-3.5 font-mono text-[11px] leading-relaxed overflow-x-auto bg-[#07090B] text-[#CBD5E1] border border-[#242B32]"><code>%PDF-1.4 // LUFSDECK COMPLIANCE CERTIFICATE
+INTEGRATED LOUDNESS : <span class="text-[#4ADE80]">-14.0 LUFS</span>  (Spotify / YouTube)
+TRUE PEAK (4X OS)   : <span class="text-[#FF5500]">-1.67 dBTP</span>  (Ceiling -1.0 dBTP)
+LOUDNESS RANGE      : 3.6 LU LRA  (RMS -16.3 dB)
+DELIVERY VERDICT    : <span class="text-[#4ADE80]">PASS</span> · 10-Platform Gain Matrix</code></pre>
+              <p class="text-xs text-[#94A3B8] leading-relaxed">
+                Real 1-page vector-text PDF-1.4 Broadcast &amp; Streaming Loudness Compliance Certificate generated directly from the sample WAV beside it, ready for client deliverables or station ingest sheets.
+              </p>
+            </div>
+            <a
+              id="sample-pdf-download"
+              href="/samples/lufsdeck-sample-compliance-report.pdf"
+              download="lufsdeck-sample-compliance-report.pdf"
+              class="ld-btn-primary w-full text-center text-xs py-2.5"
+            >
+              Download Sample Compliance Report PDF (8 KB)
+            </a>
+          </div>
+
+          <!-- Sample WAV Proof Card -->
+          <div class="ld-oled p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-[#F8FAFC]">lufsdeck-sample-normalized-14lufs.wav</span>
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#431407] text-[#FB923C]">
+                  48 kHz · 16-BIT PCM
+                </span>
+              </div>
+              <pre class="rounded-md p-3.5 font-mono text-[11px] leading-relaxed overflow-x-auto bg-[#07090B] text-[#CBD5E1] border border-[#242B32]"><code>RIFF / WAVE Uncompressed Stereo PCM (1.1 MB · TPDF Dither)
+SAMPLE RATE / DEPTH : 48,000 Hz · 16-bit Stereo (6.0s)
+MEASURED INTEGRATED : <span class="text-[#4ADE80]">-14.0 LUFS</span>  (LRA 3.6 LU)
+TRUE PEAK HEADROOM  : <span class="text-[#4ADE80]">-1.67 dBTP</span>  (Strict &lt;= -1.0 dBTP)</code></pre>
+              <audio
+                controls
+                preload="none"
+                src="/samples/lufsdeck-sample-normalized-14lufs.wav"
+                class="w-full h-9"
+              >
+                Your browser does not support audio playback.
+              </audio>
+              <p class="text-xs text-[#94A3B8] leading-relaxed">
+                Real 6-second 48 kHz 16-bit Stereo PCM dynamic pop master normalized with our V2 DSP engine to -14.0 LUFS (-1.67 dBTP). Drag it back into LUFSDeck to verify bit-exact round-trip numbers.
+              </p>
+            </div>
+            <a
+              id="sample-wav-download"
+              href="/samples/lufsdeck-sample-normalized-14lufs.wav"
+              download="lufsdeck-sample-normalized-14lufs.wav"
+              class="ld-btn-accent-light w-full text-center text-xs py-2.5"
+            >
+              Download Sample -14.0 LUFS WAV (1.1 MB)
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Already Purchased: Unlock Code Activation Form -->
+      <section
+        id="unlock-box"
+        class="ld-panel p-6 sm:p-7 space-y-4"
+        data-track-sec="pricing_unlock"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+              LICENSE ACTIVATION
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A] mt-0.5">
+              Already Purchased? Enter Your Unlock Code
+            </h2>
+            <p class="text-xs sm:text-sm text-[#4B4E52] mt-1">
+              Paste the unlock code or purchase email from your Payhip receipt to unlock unlimited normalized WAV and PDF certificate exports in this browser immediately.
+            </p>
+          </div>
+          <span
+            id="pricing-unlock-badge"
+            class="hidden rounded px-3 py-1 font-mono text-xs font-bold bg-[#052E16] text-[#4ADE80]"
+          >
+            PRO PACK ACTIVE
+          </span>
+        </div>
+
+        <form id="pricing-unlock-form" class="flex flex-col sm:flex-row gap-3">
+          <label for="pricing-unlock-input" class="sr-only">Unlock code or purchase email</label>
+          <input
+            id="pricing-unlock-input"
+            name="unlock_code"
+            type="text"
+            autocomplete="off"
+            placeholder="Enter unlock code or checkout email (e.g. LD-XXXX or studio@domain.com)"
+            class="flex-1 rounded-md px-4 py-2.5 text-sm font-mono bg-[#F3F2EE] text-[#16181A] border border-[#B8B6AE] focus:outline-none focus:border-[#FF5500]"
+          />
+          <button
+            id="pricing-unlock-submit"
+            type="submit"
+            class="ld-btn-dark px-5 py-2.5 text-xs sm:text-sm cursor-pointer shrink-0"
+          >
+            Activate Unlock Code
+          </button>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 min-h-[1.5rem]">
+          <p id="pricing-unlock-msg" class="text-xs font-medium text-[#4B4E52]"></p>
+          <a
+            id="pricing-return-deck"
+            href="/?unlocked=1#lufs-deck"
+            class="hidden font-mono text-xs font-bold text-[#FF5500] hover:underline"
+          >
+            Return to Unlocked Hardware Deck ->
+          </a>
+        </div>
+      </section>
+
+      <!-- 12-Month Cost Comparison -->
+      <section class="space-y-3" data-track-sec="pricing_comparison">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <h2 class="text-xl font-extrabold text-[#16181A]">
+            12-Month Loudness Mastering Cost Comparison
+          </h2>
+          <a href="/compare/lufsdeck-vs-auphonic/" class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+            Full LUFSDeck vs Auphonic Breakdown ->
+          </a>
+        </div>
+        <div class="ld-panel overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#0E1113] text-[#CBD5E1] font-mono text-[11px] uppercase tracking-wider">
+                  <th class="px-4 py-3">Capability</th>
+                  <th class="px-4 py-3 text-[#FF5500]">LUFSDeck ($29 Once)</th>
+                  <th class="px-4 py-3">Cloud Meter Subscriptions ($11-$29/mo)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#C5C3BC] bg-[#F3F2EE]">
+                <tr>
+                  <td class="px-4 py-3 font-bold text-[#16181A]">First-Year Total Cost</td>
+                  <td class="px-4 py-3 font-mono font-bold text-[#15803D]">$29 one-time</td>
+                  <td class="px-4 py-3 font-mono text-[#4B4E52]">$132 to $348 / year</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-[#16181A]">Audio File Privacy</td>
+                  <td class="px-4 py-3 font-mono font-bold text-[#15803D]">100% browser RAM (zero uploads)</td>
+                  <td class="px-4 py-3 font-mono text-[#4B4E52]">Server upload &amp; queue required</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-[#16181A]">Monthly Processing Hours</td>
+                  <td class="px-4 py-3 font-mono font-bold text-[#15803D]">Unlimited local processing</td>
+                  <td class="px-4 py-3 font-mono text-[#4B4E52]">Metered hourly credit tiers</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-bold text-[#16181A]">PDF-1.4 Compliance Certificates</td>
+                  <td class="px-4 py-3 font-mono font-bold text-[#15803D]">Included (all 10 platforms)</td>
+                  <td class="px-4 py-3 font-mono text-[#4B4E52]">Paid enterprise add-on or unavailable</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Refund Guarantee Strip -->
+      <div
+        class="ld-panel p-5 sm:p-6 border-l-4 border-l-[#15803D] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        data-track-sec="pricing_refund"
+      >
+        <div class="space-y-1">
+          <div class="font-mono text-xs font-bold uppercase tracking-wider text-[#15803D]">
+            14-Day Refund Policy
+          </div>
+          <p class="text-sm text-[#252729] leading-relaxed">
+            If the normalized WAV exports or PDF-1.4 compliance reports fail to match your broadcast or streaming workflow, email <a href={`mailto:${SITE.email}`} class="font-bold underline">{SITE.email}</a> within 14 calendar days for a full refund.
+          </p>
+        </div>
+        <div class="flex gap-4 font-mono text-xs font-bold shrink-0">
+          <a href="/refund/" class="text-[#15803D] underline">Refund Policy</a>
+          <a href="/terms/" class="text-[#4B4E52] underline">Terms</a>
+        </div>
+      </div>
+
+      <!-- Pricing FAQ -->
+      <section class="ld-panel p-6 space-y-4" data-track-sec="pricing_faq">
+        <h2 class="text-xl font-extrabold text-[#16181A]">
+          Licensing, Export &amp; Unlock FAQ
+        </h2>
+        <div class="space-y-3">
+          {faqs.map((faq) => (
+            <details class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-lg p-4" open>
+              <summary class="cursor-pointer font-bold text-sm sm:text-base text-[#16181A] list-none flex items-center justify-between gap-2">
+                <span>{faq.q}</span>
+                <span class="faq-icon font-mono text-xs text-[#FF5500] shrink-0" aria-hidden="true"></span>
+              </summary>
+              <p class="mt-2.5 text-sm leading-relaxed text-[#4B4E52]">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    import {
+      wireCheckoutLink,
+      verifyUnlockCode,
+      consumeHashUnlockCode,
+      safeStorageGet,
+      trackEvent,
+    } from '@mf/core/client/checkout';
+
+    const checkoutBtn = document.getElementById('pricing-checkout-btn') as HTMLAnchorElement | null;
+    const unconfiguredEl = document.getElementById('pricing-checkout-unconfigured');
+    const unlockBadge = document.getElementById('pricing-unlock-badge');
+    const unlockForm = document.getElementById('pricing-unlock-form') as HTMLFormElement | null;
+    const unlockInput = document.getElementById('pricing-unlock-input') as HTMLInputElement | null;
+    const unlockMsg = document.getElementById('pricing-unlock-msg');
+    const returnDeckLink = document.getElementById('pricing-return-deck');
+    const samplePdfBtn = document.getElementById('sample-pdf-download');
+    const sampleWavBtn = document.getElementById('sample-wav-download');
+
+    samplePdfBtn?.addEventListener('click', () => {
+      trackEvent('preview_download', 'pricing_sample_pdf');
+    });
+
+    sampleWavBtn?.addEventListener('click', () => {
+      trackEvent('preview_download', 'pricing_sample_wav');
+    });
+
+    function setUnlockedUi() {
+      if (unlockBadge) unlockBadge.classList.remove('hidden');
+      if (returnDeckLink) returnDeckLink.classList.remove('hidden');
+      if (unlockMsg) {
+        unlockMsg.textContent =
+          'Broadcast Master Pack is unlocked in this browser. Open the Hardware Deck to export normalized WAV files and PDF-1.4 compliance reports.';
+        unlockMsg.style.color = '#15803D';
+      }
+    }
+
+    if (safeStorageGet('local', '_unlocked') === '1') {
+      setUnlockedUi();
+    }
+
+    wireCheckoutLink(checkoutBtn, {
+      unconfiguredEl,
+      getMeta: () => 'lufsdeck_pro:pricing_card',
+    });
+
+    const hashCode = consumeHashUnlockCode();
+    if (hashCode) {
+      if (unlockInput) unlockInput.value = hashCode;
+      verifyUnlockCode(hashCode).then((res) => {
+        if (res.ok && res.unlocked) {
+          setUnlockedUi();
+        } else if (unlockMsg) {
+          unlockMsg.textContent =
+            res.error || 'Could not verify code automatically. Enter your purchase email below.';
+          unlockMsg.style.color = '#B91C1C';
+        }
+      });
+    }
+
+    unlockForm?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const val = unlockInput?.value.trim() || '';
+      if (!val) {
+        if (unlockMsg) {
+          unlockMsg.textContent = 'Enter your unlock code or checkout email address.';
+          unlockMsg.style.color = '#B91C1C';
+        }
+        return;
+      }
+      if (unlockMsg) {
+        unlockMsg.textContent = 'Verifying license...';
+        unlockMsg.style.color = '#4B4E52';
+      }
+      const res = await verifyUnlockCode(val);
+      if (res.ok && res.unlocked) {
+        setUnlockedUi();
+      } else if (unlockMsg) {
+        unlockMsg.textContent =
+          res.error || 'License not found yet. Check your Payhip receipt email or contact master@lufsdeck.com.';
+        unlockMsg.style.color = '#B91C1C';
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .ld-chassis-page {
+    background: #E6E5E0;
+    color: #16181A;
+    min-height: 100%;
+  }
+  .ld-panel {
+    background: #ECEAE4;
+    border: 1px solid #C5C3BC;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 6px rgba(22, 24, 26, 0.06);
+  }
+  .ld-panel-pro {
+    background: #F3F2EE;
+    border: 2px solid #FF5500;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 28px -8px rgba(255, 85, 0, 0.22);
+  }
+  .ld-oled {
+    background: #0E1113;
+    border: 1px solid #272D33;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+  }
+  .ld-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.72rem 1.2rem;
+    border-radius: 6px;
+    background: #FF5500;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 10px rgba(255, 85, 0, 0.30);
+  }
+  .ld-btn-primary:hover {
+    filter: brightness(0.94);
+  }
+  .ld-btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #16181A;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    border: 1px solid #16181A;
+  }
+  .ld-btn-dark:hover {
+    background: #FF5500;
+    border-color: #FF5500;
+  }
+  .ld-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1rem;
+    border-radius: 6px;
+    background: #F3F2EE;
+    color: #16181A;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid #B8B6AE;
+  }
+  .ld-btn-ghost:hover {
+    border-color: #FF5500;
+    color: #FF5500;
+  }
+  .ld-btn-accent-light {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #F3F2EE;
+    color: #16181A;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .ld-btn-accent-light:hover {
+    background: #FF5500;
+    color: #FFFFFF;
+  }
+</style>

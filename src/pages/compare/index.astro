@@ -1,0 +1,289 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { COMPARISONS, PLATFORM_TARGETS, STANDARD_GUIDES } from '../../data/audio';
+
+const title = 'LUFS Meter & Audio Loudness Comparisons | LUFSDeck';
+const description =
+  'Winner-first comparisons of LUFSDeck vs Auphonic, Loudness Penalty, Spotify vs Apple Music, EBU R128 vs ATSC A/85, and Shure SM7B vs Rode PodMic.';
+const canonical = `${SITE.url}/compare/`;
+
+const DECK_HREF_BY_SLUG: Record<string, string> = {
+  'lufsdeck-vs-auphonic': '/?platform=apple-podcasts-lufs#lufs-deck',
+  'lufsdeck-vs-loudness-penalty': '/?platform=spotify-lufs#lufs-deck',
+  'spotify-vs-apple-music-lufs': '/?platform=spotify-lufs#lufs-deck',
+  'lufs-vs-rms-vs-true-peak': '/?platform=spotify-lufs#lufs-deck',
+  'ebu-r128-vs-atsc-a85': '/?platform=ebu-r128-europe#lufs-deck',
+  'shure-sm7b-vs-rode-podmic': '/?platform=apple-podcasts-lufs#lufs-deck',
+};
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'LUFS Meter, Broadcast Spec & Studio Audio Comparisons',
+  description,
+  url: canonical,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: COMPARISONS.length,
+    itemListElement: COMPARISONS.map((c, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: c.title,
+      url: `${SITE.url}/compare/${c.slug}/`,
+    })),
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Compare', item: canonical },
+  ],
+};
+
+const hubFaqs = [
+  {
+    q: 'How does LUFSDeck evaluate loudness meters and broadcast standards?',
+    a: 'Every comparison audits real pricing structure, ITU-R BS.1770-4 K-weighting accuracy, 4x oversampled True Peak detection, local browser privacy vs cloud upload latency, and whether the tool outputs normalized WAV masters.',
+  },
+  {
+    q: 'Should podcasters pay monthly for cloud normalization or use a local browser meter?',
+    a: 'If your raw tracks are recorded cleanly in a treated room or via local WAV capture, a one-time $29 browser-local workflow eliminates monthly minute limits and upload wait times. Cloud AI tools only justify recurring fees when rescuing heavy room echo or severe background hum.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: hubFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="compare_hub"
+  jsonLd={[collectionLd, breadcrumbLd, faqLd]}
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14 space-y-12">
+    <header
+      class="space-y-5 pb-8"
+      style="border-bottom: 1px solid var(--border, #C5C3BC);"
+      data-track-sec="compare_hub_hero"
+    >
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+        <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+        <span style="color: var(--border, #C5C3BC);">/</span>
+        <span style="color: var(--accent, #FF5500);">Compare</span>
+      </nav>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="space-y-3 max-w-3xl">
+          <h1
+            class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]"
+            style="color: var(--ink, #252729);"
+          >
+            Loudness Meters, Targets &amp; Studio Gear Compared
+          </h1>
+          <p class="text-sm sm:text-base leading-relaxed" style="color: var(--muted, #575A5E);">
+            Direct, winner-first engineering comparisons across browser-local vs cloud LUFS tools, streaming and TV broadcast specifications, and podcast microphones. Every verdict links straight into the ITU-R BS.1770-4 hardware deck.
+          </p>
+        </div>
+
+        <a
+          href="/?platform=spotify-lufs#lufs-deck"
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider shrink-0 transition rounded-lg"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Launch Hardware Deck &rarr;
+        </a>
+      </div>
+
+      <div class="flex flex-wrap gap-2.5 pt-1 font-mono text-[11px]">
+        <span class="px-3 py-1 rounded-md" style="background: #121518; color: #20E67F; border: 1px solid #272B30;">
+          {COMPARISONS.length} Audited Matchups
+        </span>
+        <span class="px-3 py-1 rounded-md" style="background: var(--surface, #F3F2EE); color: var(--ink, #252729); border: 1px solid var(--border, #C5C3BC);">
+          {PLATFORM_TARGETS.length} Loudness Targets
+        </span>
+        <span class="px-3 py-1 rounded-md" style="background: var(--surface, #F3F2EE); color: var(--ink, #252729); border: 1px solid var(--border, #C5C3BC);">
+          ITU-R BS.1770-4 Verified
+        </span>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6" data-track-sec="compare_hub_grid">
+      {COMPARISONS.map((comp, idx) => {
+        const deckHref = DECK_HREF_BY_SLUG[comp.slug] || comp.studioHref;
+        return (
+          <article
+            class="flex flex-col justify-between p-6 rounded-xl transition"
+            style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); box-shadow: 0 2px 0 rgba(0,0,0,0.06);"
+          >
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] px-2.5 py-1 rounded"
+                  style="background: #121518; color: #FF9F1C; border: 1px solid #272B30;"
+                >
+                  {comp.verdictBadge}
+                </span>
+                <span class="font-mono text-[11px]" style="color: var(--muted, #575A5E);">
+                  CH 0{idx + 1} / 0{COMPARISONS.length}
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs" style="color: var(--muted, #575A5E);">
+                  <span class="font-semibold" style="color: var(--ink, #252729);">{comp.leftName}</span>
+                  <span class="font-bold" style="color: var(--accent, #FF5500);">VS</span>
+                  <span class="font-semibold" style="color: var(--ink, #252729);">{comp.rightName}</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold leading-snug" style="color: var(--ink, #252729);">
+                  <a href={`/compare/${comp.slug}/`} class="hover:underline">
+                    {comp.title}
+                  </a>
+                </h2>
+              </div>
+
+              <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+                {comp.winnerSummary}
+              </p>
+            </div>
+
+            <div
+              class="mt-6 pt-4 flex flex-wrap items-center justify-between gap-3"
+              style="border-top: 1px solid var(--border, #C5C3BC);"
+            >
+              <a
+                href={`/compare/${comp.slug}/`}
+                class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider hover:underline"
+                style="color: var(--accent, #FF5500);"
+              >
+                Read Full Comparison &rarr;
+              </a>
+              <a
+                href={deckHref}
+                class="font-mono text-[11px] font-medium hover:underline"
+                style="color: var(--ink, #252729);"
+              >
+                Test in LUFSDeck &rarr;
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+
+    <section class="space-y-4" data-track-sec="compare_hub_summary_table">
+      <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--ink, #252729);">
+        2026 Winner-First Verdict Matrix
+      </h2>
+      <div class="overflow-x-auto rounded-xl" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[600px]">
+          <thead>
+            <tr style="background: #121518; color: #E6E5E0; border-bottom: 1px solid #272B30;">
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Matchup</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Direct Verdict</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Live Deck Preset</th>
+            </tr>
+          </thead>
+          <tbody style="color: var(--muted, #575A5E);">
+            {COMPARISONS.map((c) => {
+              const presetHref = DECK_HREF_BY_SLUG[c.slug] || c.studioHref;
+              return (
+                <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+                  <td class="px-4 py-3.5 font-semibold" style="color: var(--ink, #252729);">
+                    <a href={`/compare/${c.slug}/`} class="hover:underline">
+                      {c.leftName} vs {c.rightName}
+                    </a>
+                  </td>
+                  <td class="px-4 py-3.5">{c.verdictBadge}</td>
+                  <td class="px-4 py-3.5 font-mono text-xs">
+                    <a href={presetHref} style="color: var(--accent, #FF5500);" class="font-semibold hover:underline">
+                      <code>{presetHref.replace('#lufs-deck', '')}</code>
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <ul class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed list-disc pl-5" style="color: var(--muted, #575A5E);">
+        <li>Zero sponsored rankings: every recommendation cites exact dBTP headroom, LU tolerance, or total cost.</li>
+        <li>Every tool comparison separates free browser-local metering from paid WAV mastering and cloud AI cleanup.</li>
+        <li>Click any preset URL above to pre-select that delivery target inside the interactive LUFSDeck meter.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-3" data-track-sec="compare_hub_faq">
+      <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+        Comparison Methodology FAQ
+      </h2>
+      {hubFaqs.map((faq) => (
+        <details
+          class="p-5 rounded-xl"
+          style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+          open
+        >
+          <summary class="cursor-pointer font-bold text-sm" style="color: var(--ink, #252729);">
+            {faq.q}
+          </summary>
+          <p class="mt-2.5 text-xs sm:text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+            {faq.a}
+          </p>
+        </details>
+      ))}
+    </section>
+
+    <section
+      class="p-6 sm:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6"
+      style="background: #121518; border: 1px solid #272B30; color: #F3F2EE;"
+      data-track-sec="compare_hub_crosslinks"
+    >
+      <div class="space-y-2 max-w-2xl">
+        <span class="font-mono text-[11px] uppercase tracking-[0.14em]" style="color: #20E67F;">
+          Next Studio Step
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">
+          Verify Platform Targets, DSP Standards &amp; Pro Mastering
+        </h2>
+        <p class="text-sm leading-relaxed" style="color: #B4B7BC;">
+          Inspect all {PLATFORM_TARGETS.length} streaming and broadcast loudness specs, dive into our {STANDARD_GUIDES.length} ITU-1770 engineering guides, or unlock unlimited local normalized WAV exports.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0 font-mono text-xs">
+        <a
+          href="/platforms/"
+          class="px-4 py-2.5 rounded-lg font-semibold transition"
+          style="background: #23272C; border: 1px solid #3A3F47; color: #F3F2EE;"
+        >
+          10 Platforms &rarr;
+        </a>
+        <a
+          href="/standards/"
+          class="px-4 py-2.5 rounded-lg font-semibold transition"
+          style="background: #23272C; border: 1px solid #3A3F47; color: #F3F2EE;"
+        >
+          6 Standards &rarr;
+        </a>
+        <a
+          href="/pricing/"
+          class="px-4 py-2.5 rounded-lg font-bold transition"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Pro Pack ({SITE.priceDisplay}) &rarr;
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

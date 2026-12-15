@@ -1,0 +1,2495 @@
+---
+import { PLATFORM_TARGETS } from '../data/audio';
+import { SYNTHETIC_CLIPS, type SyntheticClipSpec } from '../lib/audio-dsp';
+import { SITE } from '../config/site';
+
+interface Props {
+  lang?: 'en' | 'de' | 'ja';
+  initialPlatform?: string;
+  initialClip?: SyntheticClipSpec['id'];
+}
+
+const { lang = 'en', initialPlatform = 'spotify', initialClip = 'pop-master' } = Astro.props;
+const safeLang: 'en' | 'de' | 'ja' = lang === 'de' || lang === 'ja' ? lang : 'en';
+
+const PLATFORM_ALIAS_MAP: Record<string, string> = {
+  'ebu-r128': 'ebu_r128',
+  'apple-podcasts': 'apple_podcasts',
+  'audible-acx': 'acx',
+  'apple-music': 'apple_music',
+  'atsc-a85': 'atsc_a85',
+  tiktok: 'tiktok',
+  tiktok_reels: 'tiktok',
+  'tiktok-reels': 'tiktok',
+  twitch: 'twitch',
+};
+
+const normInitPlat = String(initialPlatform || 'spotify').trim().toLowerCase();
+const resolvedInitId = PLATFORM_ALIAS_MAP[normInitPlat] || normInitPlat;
+const matchedPlatform =
+  PLATFORM_TARGETS.find(
+    (p) =>
+      p.id === resolvedInitId ||
+      p.slug === normInitPlat ||
+      p.id.replace(/_/g, '-') === normInitPlat
+  ) || PLATFORM_TARGETS[0];
+
+const matchedClip = SYNTHETIC_CLIPS.find((c) => c.id === initialClip) || SYNTHETIC_CLIPS[0];
+
+const PLATFORM_LABELS_I18N: Record<'de' | 'ja', Record<string, { name: string; shortName: string }>> = {
+  de: {
+    spotify: { name: 'Spotify Musik-Streaming', shortName: 'Spotify' },
+    youtube: { name: 'YouTube Video & Shorts', shortName: 'YouTube' },
+    apple_podcasts: { name: 'Apple Podcasts (Stereo/Mono)', shortName: 'Apple Pod' },
+    apple_music: { name: 'Apple Music (Sound Check)', shortName: 'Apple Music' },
+    tiktok: { name: 'TikTok & Instagram Reels', shortName: 'TikTok/Reels' },
+    twitch: { name: 'Twitch & OBS Live-Stream', shortName: 'Twitch Live' },
+    acx: { name: 'Audible / ACX Hörbücher', shortName: 'ACX Hörbuch' },
+    netflix: { name: 'Netflix & Streaming-Kino', shortName: 'Netflix' },
+    ebu_r128: { name: 'EBU R128 (ARD / ZDF / ORF)', shortName: 'EBU R128' },
+    atsc_a85: { name: 'ATSC A/85 (US TV / CALM Act)', shortName: 'ATSC A/85' },
+  },
+  ja: {
+    spotify: { name: 'Spotify 音楽配信', shortName: 'Spotify' },
+    youtube: { name: 'YouTube 動画・ショート', shortName: 'YouTube' },
+    apple_podcasts: { name: 'Apple Podcasts (音声配信)', shortName: 'Apple Pod' },
+    apple_music: { name: 'Apple Music (サウンドチェック)', shortName: 'Apple Music' },
+    tiktok: { name: 'TikTok・Instagram リール', shortName: 'TikTok/Reels' },
+    twitch: { name: 'Twitch・OBS ライブ配信', shortName: 'Twitch Live' },
+    acx: { name: 'Audible / ACX オーディオブック', shortName: 'ACX 朗読' },
+    netflix: { name: 'Netflix・映像配信シネマ', shortName: 'Netflix' },
+    ebu_r128: { name: 'EBU R128 (欧州テレビ放送)', shortName: 'EBU R128' },
+    atsc_a85: { name: 'ATSC A/85 / ARIB TR-B32 放送', shortName: 'ATSC / ARIB' },
+  },
+};
+
+function getLocalizedPlatform(p: (typeof PLATFORM_TARGETS)[number]) {
+  if (safeLang === 'de' || safeLang === 'ja') {
+    const loc = PLATFORM_LABELS_I18N[safeLang][p.id];
+    if (loc) return { name: loc.name, shortName: loc.shortName };
+  }
+  return { name: p.name, shortName: p.shortName };
+}
+
+const I18N = {
+  en: {
+    unitSub: 'ITU-R BS.1770-4 // BROWSER-LOCAL DSP',
+    audition: 'PLAY',
+    stop: 'STOP',
+    abRaw: 'RAW',
+    abNorm: 'NORM',
+    abTitle: 'Toggle RAW vs Platform-Normalized loudness audition',
+    proBadge: 'PRO $29',
+    unlockedBadge: 'PRO ACTIVE',
+    dropLabel: 'Drop WAV / MP3 / FLAC / M4A',
+    dropSub: '0% upload · Measured in browser RAM',
+    loadBtn: 'LOAD',
+    decoding: 'Decoding local audio...',
+    decodeError: 'Could not decode file. Try WAV, MP3, FLAC, M4A, or OGG.',
+    clipStripLabel: 'INSTANT STUDIO TEST CLIPS',
+    targetStripLabel: '10-PLATFORM LIVE PASS/FAIL MATRIX',
+    targetStripLabelMobile: '10-PLATFORM MATRIX',
+    encodersLabel: 'TARGET & CEILING TRIM (DRAG KNOBS)',
+    knobTitle: 'Drag vertically, scroll, or double-click to reset',
+    targetLufsLabel: 'TARGET LUFS',
+    ceilingLabel: 'CEILING dBTP',
+    integrated: 'INTEGRATED',
+    truePeak: 'TRUE PEAK',
+    lra: 'LRA RANGE',
+    gainDelta: 'GAIN TRIM',
+    stMax: 'ST MAX',
+    momMax: 'MOM MAX',
+    rmsLabel: 'RMS',
+    floorLabel: 'FLOOR',
+    minRmsLabel: 'MIN RMS',
+    acxPeakLabel: 'PEAK',
+    acxFloorLabel: 'FLOOR',
+    acxNote: 'Sample Peak <= -3.0 dBFS / -3.2 dBTP MP3 headroom',
+    targetShort: 'TARGET',
+    freeActionsLabel: 'FREE EXPORTS & SHARE',
+    proActionsLabel: 'BROADCAST MASTER PACK ($29 ONCE)',
+    btnPng: '16:9 PNG',
+    btnPin: '9:15 Pin',
+    btnJson: 'Copy JSON',
+    btnJsonShort: 'JSON',
+    btnMd: 'Copy Markdown',
+    btnMdShort: 'MD',
+    btnFfmpeg: 'Copy FFmpeg',
+    btnFfmpegShort: 'FFmpeg',
+    btnEmbed: '<> Embed',
+    btnShare: 'Share',
+    btnWav: 'Export WAV',
+    btnPdf: 'Compliance PDF',
+    copiedJson: 'Telemetry JSON copied to clipboard.',
+    copiedMd: 'Markdown loudness table copied for Reddit / Discord.',
+    copiedFfmpeg: '2-pass FFmpeg loudnorm CLI copied to clipboard.',
+    copiedEmbed: 'Embed iframe HTML copied to clipboard.',
+    sharedOk: 'Stateful loudness report link copied.',
+    abOneWayNote: ' (One-Way No Boost)',
+    abRawMsg: 'Original Unnormalized Reference',
+    wavDepthPrefix: 'WAV Export Depth',
+    wavDepthSuffix: 'PCM (TPDF Dither + LIST/INFO)',
+    mdColPlatform: 'Platform',
+    mdColSpec: 'Spec',
+    mdColTrim: 'Gain Trim',
+    mdColShift: 'Playback Shift',
+    mdColVerdict: 'Verdict',
+    mdNoBoost: '0.0 dB (no boost)',
+    mdInspectLabel: 'Inspect Live Report',
+    mdMeasuredVia: 'Measured locally via',
+    savedPng: '16:9 Meter Card PNG saved.',
+    savedPin: '9:15 Studio Spec Pin PNG saved.',
+    savedWav16: 'Normalized 16-bit PCM WAV exported (TPDF dither + INFO tag).',
+    savedWav24: 'Normalized 24-bit PCM WAV exported (TPDF dither + INFO tag).',
+    savedPdf: '10-Platform Compliance Certificate PDF exported.',
+    statusPass: 'PASS',
+    statusAtten: 'PENALTY',
+    statusQuiet: 'TOO QUIET',
+    statusClip: 'CLIP RISK',
+    shortPass: 'PASS',
+    shortClip: 'CLIP',
+    sharedBannerLabel: 'SHARED LOUDNESS SNAPSHOT',
+    sharedBannerHint: 'Link snapshot · Deck below plays live audition clip',
+    sharedClearBtn: 'Clear & Measure Own File',
+    sharedDismiss: 'Clear & Measure Own File',
+    toastAction: 'Unlock & Export ($29)',
+    modalBadge: 'BROADCAST MASTER PACK',
+    modalDefaultTitle: 'Export Normalized Master - $29',
+    modalSubtitle: 'One-time lifetime unlock. 100% browser-local DSP. Zero monthly credits.',
+    modalPayNote: 'PayPal, Card & Apple Pay · 14-day refund policy',
+    modalBuyBtn: 'Unlock Lifetime Master Pack ($29)',
+    modalFreeBtn: 'Download Free 16:9 Meter PNG Instead',
+    modalUnlockPlaceholder: 'Receipt email or unlock code',
+    modalUnlockBtn: 'Unlock',
+    modalUnlockOk: 'Pro Master Pack unlocked. 16/24-bit WAV & 10-Platform PDF are ready.',
+    modalUnlockErr: 'Code or email not found yet.',
+    modalUnconf: 'Checkout opens on /pricing/ while live payment gateway syncs.',
+    modalInclude1: 'Unlimited 16-bit & 24-bit TPDF-dithered WAV exports with brickwall True Peak limiter',
+    modalInclude2: 'Client-ready PDF-1.4 Compliance Certificates with full 10-platform matrix & ACX QC',
+    modalInclude3: 'Works offline in browser RAM across all 10 streaming & broadcast targets',
+    modalSamplePdf: 'Inspect 8KB sample PDF',
+    modalTrimLabel: 'Trim',
+    modalCeilLabel: 'Ceiling',
+    pngReportSub: 'ITU-R BS.1770-4 LOCAL LOUDNESS REPORT',
+    pngPinHeading: '2026 STREAMING & BROADCAST TARGETS',
+    pngFooter: 'Measured 100% locally at lufsdeck.com',
+    pngTruePeak: 'True Peak',
+    pngLra: 'LRA Range',
+    pngTarget: 'Target',
+    pngTrim: 'Trim',
+    footLocal: '100% LOCAL RAM · ZERO SERVER UPLOADS',
+    footSpec: 'K-WEIGHTING + 4X HERMITE TRUE PEAK',
+  },
+  de: {
+    unitSub: 'ITU-R BS.1770-4 // LOKALES DSP',
+    audition: 'HÖREN',
+    stop: 'STOPP',
+    abRaw: 'RAW',
+    abNorm: 'NORM',
+    abTitle: 'RAW vs. normalisierte Plattform-Lautheit live vergleichen',
+    proBadge: 'PRO $29',
+    unlockedBadge: 'PRO AKTIV',
+    dropLabel: 'WAV / MP3 / FLAC / M4A ablegen',
+    dropSub: '0% Upload · Lokale Browser-Analyse',
+    loadBtn: 'LADEN',
+    decoding: 'Audiodatei wird lokal dekodiert...',
+    decodeError: 'Datei konnte nicht dekodiert werden. Bitte WAV, MP3, FLAC, M4A oder OGG wählen.',
+    clipStripLabel: 'SOFORT-TESTCLIPS (STUDIO)',
+    targetStripLabel: '10-PLATTFORMEN LIVE-STATUS-MATRIX',
+    targetStripLabelMobile: '10-PLATTFORM-MATRIX',
+    encodersLabel: 'ZIELWERT & LIMIT-TRIM (REGLER ZIEHEN)',
+    knobTitle: 'Vertikal ziehen, scrollen oder Doppelklick zum Zurücksetzen',
+    targetLufsLabel: 'ZIEL LUFS',
+    ceilingLabel: 'LIMIT dBTP',
+    integrated: 'INTEGRIERT',
+    truePeak: 'TRUE PEAK',
+    lra: 'LRA DYNAMIK',
+    gainDelta: 'PEGEL-TRIM',
+    stMax: 'ST MAX',
+    momMax: 'MOM MAX',
+    rmsLabel: 'RMS',
+    floorLabel: 'RAUSCH',
+    minRmsLabel: 'MIN RMS',
+    acxPeakLabel: 'PEAK',
+    acxFloorLabel: 'RAUSCH',
+    acxNote: 'Sample-Peak <= -3,0 dBFS / -3,2 dBTP MP3-Headroom',
+    targetShort: 'ZIEL',
+    freeActionsLabel: 'KOSTENLOSE EXPORTE & TEILEN',
+    proActionsLabel: 'BROADCAST MASTER PACK ($29 EINMALIG)',
+    btnPng: '16:9 PNG',
+    btnPin: '9:15 Pin',
+    btnJson: 'JSON kopieren',
+    btnJsonShort: 'JSON',
+    btnMd: 'Markdown',
+    btnMdShort: 'MD',
+    btnFfmpeg: 'FFmpeg CLI',
+    btnFfmpegShort: 'FFmpeg',
+    btnEmbed: '<> Einbetten',
+    btnShare: 'Teilen',
+    btnWav: 'WAV-Export',
+    btnPdf: 'Prüfbericht PDF',
+    copiedJson: 'Messdaten als JSON kopiert.',
+    copiedMd: 'Markdown-Loudness-Tabelle für Foren & Discord kopiert.',
+    copiedFfmpeg: '2-Pass FFmpeg-Loudnorm-Befehl in Zwischenablage kopiert.',
+    copiedEmbed: 'Embed-Iframe-Code kopiert.',
+    sharedOk: 'Link zum Messbericht kopiert.',
+    abOneWayNote: ' (Keine Anhebung)',
+    abRawMsg: 'Original-Referenz (unbearbeitet)',
+    wavDepthPrefix: 'WAV-Exporttiefe',
+    wavDepthSuffix: 'PCM (TPDF-Dither + LIST/INFO)',
+    mdColPlatform: 'Plattform',
+    mdColSpec: 'Norm',
+    mdColTrim: 'Pegel-Trim',
+    mdColShift: 'Player-Regelung',
+    mdColVerdict: 'Status',
+    mdNoBoost: '0.0 dB (keine Anhebung)',
+    mdInspectLabel: 'Live-Bericht öffnen',
+    mdMeasuredVia: 'Lokal gemessen mit',
+    savedPng: '16:9 Meter-Karte als PNG gespeichert.',
+    savedPin: '9:15 Studio-Pin als PNG gespeichert.',
+    savedWav16: 'Normalisierte 16-Bit PCM-WAV exportiert (TPDF-Dither).',
+    savedWav24: 'Normalisierte 24-Bit PCM-WAV exportiert (TPDF-Dither).',
+    savedPdf: '10-Plattformen EBU/Streaming Prüfbericht PDF exportiert.',
+    statusPass: 'KONFORM',
+    statusAtten: 'ABZUG',
+    statusQuiet: 'ZU LEISE',
+    statusClip: 'CLIP-GEFAHR',
+    shortPass: 'OK',
+    shortClip: 'CLIP',
+    sharedBannerLabel: 'GETEILTER LOUDNESS-SNAPSHOT',
+    sharedBannerHint: 'Geteilter Link-Wert · Unten läuft der Live-Testclip',
+    sharedClearBtn: 'Schließen & eigene Datei prüfen',
+    sharedDismiss: 'Schließen & eigene Datei prüfen',
+    toastAction: 'Freischalten ($29)',
+    modalBadge: 'BROADCAST MASTER PACK',
+    modalDefaultTitle: 'Normalisierte Master-WAV exportieren - $29',
+    modalSubtitle: 'Einmalige Freischaltung. 100% lokal im Browser. Kein Abo.',
+    modalPayNote: '$29 USD ≈ €27 · PayPal, Karte & Apple Pay',
+    modalBuyBtn: 'Master Pack einmalig freischalten ($29)',
+    modalFreeBtn: 'Stattdessen kostenlose 16:9 PNG speichern',
+    modalUnlockPlaceholder: 'Kauf-E-Mail oder Freischaltcode',
+    modalUnlockBtn: 'Aktivieren',
+    modalUnlockOk: 'Pro Master Pack aktiv. 16/24-Bit WAV & 10-Plattform-PDF sind bereit.',
+    modalUnlockErr: 'Code oder E-Mail wurde noch nicht gefunden.',
+    modalUnconf: 'Checkout wird über /pricing/ geöffnet.',
+    modalInclude1: 'Unbegrenzte normalisierte 16- & 24-Bit PCM WAV-Exporte mit True-Peak-Limiter',
+    modalInclude2: 'Kundenfertige PDF-1.4 EBU R128 & 10-Plattformen Prüfzertifikate',
+    modalInclude3: 'Läuft komplett lokal im Browser-RAM für alle 10 Plattform-Normen',
+    modalSamplePdf: '8KB Muster-PDF ansehen',
+    modalTrimLabel: 'Pegel',
+    modalCeilLabel: 'Limit',
+    pngReportSub: 'ITU-R BS.1770-4 LOKALER LOUDNESS-PRÜFBERICHT',
+    pngPinHeading: '2026 STREAMING- & BROADCAST-NORMEN',
+    pngFooter: '100% lokal im Browser gemessen auf lufsdeck.com',
+    pngTruePeak: 'True Peak',
+    pngLra: 'LRA Dynamik',
+    pngTarget: 'Zielwert',
+    pngTrim: 'Pegel-Trim',
+    footLocal: '100% LOKAL IM RAM · KEIN SERVER-UPLOAD',
+    footSpec: 'K-BEWERTUNG + 4X HERMITE TRUE PEAK',
+  },
+  ja: {
+    unitSub: 'ITU-R BS.1770-4 // ブラウザ完結DSP',
+    audition: '試聴',
+    stop: '停止',
+    abRaw: '原音',
+    abNorm: '正規化',
+    abTitle: '原音 (RAW) とプラットフォーム正規化後 (NORM) をリアルタイム比較',
+    proBadge: 'PRO $29',
+    unlockedBadge: 'PRO有効',
+    dropLabel: 'WAV / MP3 / FLAC / M4A を選択・ドロップ',
+    dropSub: 'アップロード0% · ブラウザメモリ内で解析',
+    loadBtn: '読込',
+    decoding: 'ローカル音声を解析中...',
+    decodeError: 'デコードできませんでした。WAV / MP3 / FLAC / M4A / OGGをお試しください。',
+    clipStripLabel: 'スタジオテスト音源 (ワンクリック)',
+    targetStripLabel: '10プラットフォーム リアルタイム適合マトリクス',
+    targetStripLabelMobile: '10規格マトリクス',
+    encodersLabel: 'ターゲット・シーリング調整 (ノブ上下ドラッグ対応)',
+    knobTitle: '上下ドラッグ・スクロールで調整、ダブルクリックでリセット',
+    targetLufsLabel: '目標 LUFS',
+    ceilingLabel: '上限 dBTP',
+    integrated: '統合ラウドネス',
+    truePeak: 'トゥルーピーク',
+    lra: 'LRA レンジ',
+    gainDelta: 'ゲイン補正',
+    stMax: 'ST 最大',
+    momMax: 'MOM 最大',
+    rmsLabel: 'RMS',
+    floorLabel: 'ノイズ床',
+    minRmsLabel: '最小RMS',
+    acxPeakLabel: 'ピーク',
+    acxFloorLabel: 'ノイズ床',
+    acxNote: 'サンプルピーク <= -3.0 dBFS / MP3変換余裕 -3.2 dBTP',
+    targetShort: '基準',
+    freeActionsLabel: '無料エクスポート・共有',
+    proActionsLabel: 'マスターパック ($29 買い切り)',
+    btnPng: '16:9 PNG',
+    btnPin: '9:15 カード',
+    btnJson: 'JSONコピー',
+    btnJsonShort: 'JSON',
+    btnMd: 'Markdown表',
+    btnMdShort: 'MD表',
+    btnFfmpeg: 'FFmpegコマンド',
+    btnFfmpegShort: 'FFmpeg',
+    btnEmbed: '<> 埋め込み',
+    btnShare: '共有',
+    btnWav: '正規化WAV',
+    btnPdf: '適合証明書PDF',
+    copiedJson: '解析JSONをクリップボードにコピーしました。',
+    copiedMd: 'Reddit・Discord用のMarkdownラウドネス表をコピーしました。',
+    copiedFfmpeg: '2パス FFmpeg loudnorm コマンドをコピーしました。',
+    copiedEmbed: '埋め込みiframeコードをコピーしました。',
+    sharedOk: '計測データ付き共有リンクをコピーしました。',
+    abOneWayNote: ' (引き上げなし)',
+    abRawMsg: '原音リファレンス (未正規化)',
+    wavDepthPrefix: 'WAV書き出し深度',
+    wavDepthSuffix: 'PCM (TPDFディザ + LIST/INFO)',
+    mdColPlatform: '配信先',
+    mdColSpec: '基準',
+    mdColTrim: 'ゲイン補正',
+    mdColShift: '再生時変動',
+    mdColVerdict: '判定',
+    mdNoBoost: '0.0 dB (引き上げなし)',
+    mdInspectLabel: 'ライブ計測レポートを開く',
+    mdMeasuredVia: 'ローカル計測:',
+    savedPng: '16:9 メーターPNGを保存しました。',
+    savedPin: '9:15 縦長スタジオPNGを保存しました。',
+    savedWav16: '正規化16-bit PCM WAVを書き出しました (TPDFディザ処理済)。',
+    savedWav24: '正規化24-bit PCM WAVを書き出しました (TPDFディザ処理済)。',
+    savedPdf: '全10プラットフォーム対応 適合証明書PDFを保存しました。',
+    statusPass: '適合 PASS',
+    statusAtten: '音量低減',
+    statusQuiet: '音圧不足',
+    statusClip: 'クリップ警告',
+    shortPass: '適合',
+    shortClip: 'CLIP',
+    sharedBannerLabel: '共有スナップショット',
+    sharedBannerHint: '共有リンクの値 · 下のデッキでは試聴用クリップを再生',
+    sharedClearBtn: '閉じて自分の音声を計測',
+    sharedDismiss: '閉じて自分の音声を計測',
+    toastAction: 'Pro解除・書き出し ($29)',
+    modalBadge: 'マスターパック (買い切り)',
+    modalDefaultTitle: '正規化マスターWAV書き出し - $29',
+    modalSubtitle: '買い切り$29。月額課金なし。音声ファイルは外部送信されません。',
+    modalPayNote: '$29 USD ≈ ¥4,400 · PayPal・カード・Apple Pay対応',
+    modalBuyBtn: 'マスターパックを解除 ($29 買い切り)',
+    modalFreeBtn: '先に無料 16:9 メーターPNGを保存',
+    modalUnlockPlaceholder: '購入メールまたは解除コード',
+    modalUnlockBtn: '解除',
+    modalUnlockOk: 'Proマスターパックが有効になりました。16/24-bit WAV・10規格PDFが利用できます。',
+    modalUnlockErr: '解除コードまたはメールアドレスが見つかりませんでした。',
+    modalUnconf: '決済ページ (/pricing/) へ進みます。',
+    modalInclude1: 'トゥルーピークリミッター付き16-bit / 24-bit PCM正規化WAVを無制限に書き出し',
+    modalInclude2: '全10規格マトリクス＆ACX判定付き PDF-1.4 ラウドネス適合証明書を生成',
+    modalInclude3: '全10配信・放送規格に対応しブラウザ内で高速処理',
+    modalSamplePdf: '8KB サンプルPDFを確認',
+    modalTrimLabel: '補正',
+    modalCeilLabel: '上限',
+    pngReportSub: 'ITU-R BS.1770-4 ローカルラウドネス解析レポート',
+    pngPinHeading: '2026年 主要配信・放送ラウドネス基準',
+    pngFooter: 'lufsdeck.com でブラウザ内ローカル計測',
+    pngTruePeak: 'トゥルーピーク',
+    pngLra: 'LRA レンジ',
+    pngTarget: '基準',
+    pngTrim: '補正',
+    footLocal: '100% ローカル処理 · サーバー送信ゼロ',
+    footSpec: 'K特性フィルター + 4倍オーバーサンプルTP',
+  },
+};
+
+const copy = I18N[safeLang];
+const localizedMatched = getLocalizedPlatform(matchedPlatform);
+
+const bootPayload = {
+  lang: safeLang,
+  initialPlatformId: matchedPlatform.id,
+  initialClipId: matchedClip.id,
+  siteUrl: SITE.url,
+  priceDisplay: SITE.priceDisplay,
+  copy,
+  platforms: PLATFORM_TARGETS.map((p) => {
+    const loc = getLocalizedPlatform(p);
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: loc.name,
+      canonicalName: p.name,
+      shortName: loc.shortName,
+      category: p.category,
+      targetLufs: p.targetLufs,
+      toleranceLu: p.toleranceLu,
+      maxTruePeakDb: p.maxTruePeakDb,
+      turnsUpQuiet: p.turnsUpQuiet,
+    };
+  }),
+};
+
+const speakerDots = Array.from({ length: 36 });
+---
+
+<section
+  id="lufs-deck"
+  data-track-sec="hardware_deck"
+  data-boot={JSON.stringify(bootPayload)}
+  class="lufs-deck-root mx-auto max-w-5xl px-2.5 sm:px-5 pt-1.5 sm:pt-3.5 pb-2 sm:pb-3"
+>
+  <div class="hardware-unit px-3 sm:px-6 pt-2.5 sm:pt-4 pb-2.5 sm:pb-4">
+    <!-- 4 Corner Torx T6 Screws -->
+    <span class="screw tl" aria-hidden="true">
+      <svg viewBox="0 0 16 16"><path fill="#494B4F" d="M8 1.4l1.5 2.4 2.8-.1-1.3 2.5 1.5 2.4-2.8.1L8 11.2 6.5 8.7l-2.8-.1 1.5-2.4-1.3-2.5 2.8.1z" transform="translate(0 1.6)"/></svg>
+    </span>
+    <span class="screw tr" aria-hidden="true">
+      <svg viewBox="0 0 16 16"><path fill="#494B4F" d="M8 1.4l1.5 2.4 2.8-.1-1.3 2.5 1.5 2.4-2.8.1L8 11.2 6.5 8.7l-2.8-.1 1.5-2.4-1.3-2.5 2.8.1z" transform="translate(0 1.6)"/></svg>
+    </span>
+    <span class="screw bl" aria-hidden="true">
+      <svg viewBox="0 0 16 16"><path fill="#494B4F" d="M8 1.4l1.5 2.4 2.8-.1-1.3 2.5 1.5 2.4-2.8.1L8 11.2 6.5 8.7l-2.8-.1 1.5-2.4-1.3-2.5 2.8.1z" transform="translate(0 1.6)"/></svg>
+    </span>
+    <span class="screw br" aria-hidden="true">
+      <svg viewBox="0 0 16 16"><path fill="#494B4F" d="M8 1.4l1.5 2.4 2.8-.1-1.3 2.5 1.5 2.4-2.8.1L8 11.2 6.5 8.7l-2.8-.1 1.5-2.4-1.3-2.5 2.8.1z" transform="translate(0 1.6)"/></svg>
+    </span>
+
+    <!-- Stateful Shared Loudness Report Banner (shown when URL contains ?lufs=...&tp=...) -->
+    <div
+      id="ldSharedBanner"
+      class="hidden mx-4 sm:mx-5 mb-2.5 rounded-lg border px-3 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]"
+      style="background:#0E1113;border-color:#FF5500;color:#E7F2F5"
+    >
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+        <span class="orange-pip !w-2 !h-2"></span>
+        <span class="font-bold tracking-wider uppercase text-[#FF8C52]">{copy.sharedBannerLabel}</span>
+        <span id="ldSharedSummary" class="text-[#E7F2F5] font-semibold tabular-nums"></span>
+        <span id="ldSharedVerdict" class="px-1.5 py-0.5 rounded text-[9.5px] font-bold"></span>
+        <span class="text-[9.5px] text-[#8CA0A8]">{copy.sharedBannerHint}</span>
+      </div>
+      <button
+        type="button"
+        id="ldSharedDismiss"
+        class="rounded border border-[#3B424A] bg-white/5 hover:bg-white/15 text-[#E7F2F5] px-2 py-0.5 text-[9.5px] font-bold cursor-pointer shrink-0"
+        aria-label={copy.sharedDismiss}
+      >
+        {copy.sharedClearBtn}
+      </button>
+    </div>
+
+    <!-- Top Hardware Silkscreen Rail (px-4 sm:px-5 clears corner Torx screws on all viewports) -->
+    <div class="flex items-center justify-between gap-1.5 sm:gap-2 px-4 sm:px-5 pb-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="orange-pip"></span>
+          <span class="font-mono font-bold text-xs sm:text-[13px] tracking-[0.14em] whitespace-nowrap" style="color:var(--ink)">LD-01</span>
+        </span>
+        <span class="hidden sm:inline font-mono text-[9.5px] tracking-[0.11em] uppercase truncate" style="color:var(--ink-muted)">
+          {copy.unitSub}
+        </span>
+      </div>
+
+      <div class="speaker-grille hidden md:grid" aria-hidden="true">
+        {speakerDots.map(() => <span></span>)}
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <span class="inline-flex items-center gap-1.5 rounded px-1.5 sm:px-2 py-1 font-mono text-[9.5px] sm:text-[10px] font-bold tracking-wider" style="background:rgba(0,0,0,0.06);color:var(--ink)">
+          <span class="led on-green" id="ldTopLed"></span>
+          <span id="ldTopStatus">{copy.statusPass}</span>
+        </span>
+
+        <button type="button" id="ldAuditionBtn" class="keycap dark !py-1 !px-2 sm:!px-2.5 !text-[9.5px] sm:!text-[10px]" aria-pressed="false">
+          <span class="led" id="ldPlayLed"></span>
+          <span id="ldAuditionText">{copy.audition}</span>
+        </button>
+
+        <!-- Real-Time RAW / NORM Loudness Penalty A/B Switch -->
+        <button
+          type="button"
+          id="ldAbBtn"
+          class="keycap !py-1 !px-2 !text-[9.5px] sm:!text-[10px]"
+          aria-pressed="false"
+          title={copy.abTitle}
+        >
+          <span class="led !w-1.5 !h-1.5" id="ldAbLed"></span>
+          <span id="ldAbText">{copy.abRaw}</span>
+        </button>
+
+        <button type="button" id="ldProStatusBtn" class="keycap orange !py-1 !px-2.5 !text-[10px] sm-only-keycap hidden sm:inline-flex">
+          <span id="ldProStatusText">{copy.proBadge}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="groove-h mb-2 sm:mb-2.5"></div>
+
+    <!-- Main Upper Deck: Recessed OLED Screen + Drop Slot, Synthetic Keys & Draggable Rotary Controls -->
+    <div class="ld-upper-grid grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-4 items-stretch">
+      <!-- Left: Recessed #0E1113 Dark OLED Meter -->
+      <div class="ld-oled-col lg:col-span-7 oled-bezel">
+        <div class="oled-screen p-2.5 sm:p-3.5 flex flex-col justify-between gap-1.5 sm:gap-2">
+          <!-- OLED Top Status Line -->
+          <div class="relative z-10 flex items-center justify-between gap-2 font-mono text-[9px] sm:text-[10px] tracking-wider" style="color:#8CA0A8">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span
+                id="ldOledPill"
+                class="inline-block px-1.5 py-0.5 rounded text-[8.5px] sm:text-[9px] font-bold uppercase shrink-0"
+                style="background:rgba(32,230,127,0.16);color:#36F090;border:1px solid rgba(32,230,127,0.45)"
+              >
+                {copy.statusPass}
+              </span>
+              <span id="ldTrackName" class="text-[#E7F2F5] font-semibold truncate">
+                {matchedClip.title[safeLang]}
+              </span>
+            </div>
+            <span id="ldSampleRate" class="shrink-0 tabular-nums">48.0kHz · 2CH</span>
+          </div>
+
+          <!-- OLED Big Tabular Readouts -->
+          <div class="relative z-10 grid grid-cols-4 gap-1.5 sm:gap-2">
+            <div class="rounded bg-white/[0.03] border border-white/[0.06] px-1.5 sm:px-2 py-1 sm:py-1.5">
+              <div class="font-mono text-[7.5px] sm:text-[8.5px] tracking-widest uppercase text-[#7B929B]">{copy.integrated}</div>
+              <div class="font-mono text-sm sm:text-xl font-bold tabular-nums leading-tight mt-0.5 text-[#20E67F]" id="ldValLufs">{matchedClip.targetLufs.toFixed(1)}</div>
+              <div class="font-mono text-[7.5px] sm:text-[8px] text-[#6E8189]">LUFS</div>
+            </div>
+            <div class="rounded bg-white/[0.03] border border-white/[0.06] px-1.5 sm:px-2 py-1 sm:py-1.5">
+              <div class="font-mono text-[7.5px] sm:text-[8.5px] tracking-widest uppercase text-[#7B929B]">{copy.truePeak}</div>
+              <div class="font-mono text-sm sm:text-xl font-bold tabular-nums leading-tight mt-0.5 text-[#E7F2F5]" id="ldValPeak">{matchedClip.targetPeakDbtp.toFixed(1)}</div>
+              <div class="font-mono text-[7.5px] sm:text-[8px] text-[#6E8189]">dBTP</div>
+            </div>
+            <div class="rounded bg-white/[0.03] border border-white/[0.06] px-1.5 sm:px-2 py-1 sm:py-1.5">
+              <div class="font-mono text-[7.5px] sm:text-[8.5px] tracking-widest uppercase text-[#7B929B]">{copy.lra}</div>
+              <div class="font-mono text-sm sm:text-xl font-bold tabular-nums leading-tight mt-0.5 text-[#E7F2F5]" id="ldValLra">6.2</div>
+              <div class="font-mono text-[7.5px] sm:text-[8px] text-[#6E8189]">LU</div>
+            </div>
+            <div class="rounded bg-white/[0.03] border border-white/[0.06] px-1.5 sm:px-2 py-1 sm:py-1.5">
+              <div class="font-mono text-[7.5px] sm:text-[8.5px] tracking-widest uppercase text-[#7B929B]">{copy.gainDelta}</div>
+              <div class="font-mono text-sm sm:text-xl font-bold tabular-nums leading-tight mt-0.5 text-[#FF9F1C]" id="ldValDelta">0.0</div>
+              <div class="font-mono text-[7.5px] sm:text-[8px] text-[#6E8189]">dB</div>
+            </div>
+          </div>
+
+          <!-- Dual Segmented LED Bars + Loudness Timeline Canvas + Playhead -->
+          <div class="ld-oled-canvas-wrap relative z-10 w-full h-[52px] sm:h-[94px]">
+            <canvas id="lufsOledCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <!-- 3-Point ACX Audiobook QC Strip (Visible ONLY when ACX target active) -->
+          <div
+            id="ldAcxStrip"
+            class="hidden relative z-10 flex flex-wrap items-center gap-1.5 font-mono text-[8.5px] sm:text-[9px] tabular-nums"
+          >
+            <span class="text-[#8CA0A8] font-bold uppercase tracking-wider">ACX QC:</span>
+            <span id="ldAcxRms" class="px-1.5 py-0.5 rounded border font-bold">RMS -23..-18</span>
+            <span id="ldAcxPeak" class="px-1.5 py-0.5 rounded border font-bold">{copy.acxPeakLabel} &le; -3.0</span>
+            <span id="ldAcxFloor" class="px-1.5 py-0.5 rounded border font-bold">{copy.acxFloorLabel} &le; -60</span>
+            <span class="w-full text-[8px] text-[#7B929B]">{copy.acxNote}</span>
+          </div>
+
+          <!-- OLED Bottom Telemetry Footer (shows FLOOR on ACX, honest MIN RMS on music targets) -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pt-1 border-t border-white/10 font-mono text-[8px] sm:text-[9px] text-[#7B929B] tabular-nums">
+            <span>{copy.stMax} <strong id="ldValStMax" class="text-[#D4E4EA]">-12.4</strong></span>
+            <span>{copy.momMax} <strong id="ldValMomMax" class="text-[#D4E4EA]">-11.6</strong></span>
+            <span>{copy.rmsLabel} <strong id="ldValRms" class="text-[#D4E4EA]">-15.4</strong></span>
+            <span><span id="ldFloorLabel">{matchedPlatform.id === 'acx' ? copy.floorLabel : copy.minRmsLabel}</span> <strong id="ldValFloor" class="text-[#D4E4EA]">-64.0</strong></span>
+            <span class="hidden sm:inline">{copy.targetShort} <strong id="ldValTargetSpec" class="text-[#FF8C52]">{matchedPlatform.targetLufs.toFixed(1)} / {matchedPlatform.maxTruePeakDb.toFixed(1)}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: File Drop Slot + 4 Synthetic Studio Clip Keycaps + Draggable Rotary Controls -->
+      <div class="ld-ctrl-col lg:col-span-5 encoder-panel p-2 sm:p-3 flex flex-col justify-between gap-2">
+        <!-- Local File Drop Slot -->
+        <label
+          id="ldDropZone"
+          for="ldAudioFileInput"
+          class="group flex items-center justify-between gap-2 rounded-lg border-2 border-dashed px-2.5 sm:px-3 py-1.5 sm:py-2.5 cursor-pointer transition-colors"
+          style="border-color:#ABA9A0;background:rgba(255,255,255,0.42)"
+        >
+          <div class="min-w-0">
+            <div class="font-mono text-[10.5px] sm:text-[11px] font-bold tracking-wide truncate" style="color:var(--ink)" id="ldDropTitle">
+              {copy.dropLabel}
+            </div>
+            <div class="font-mono text-[8.5px] sm:text-[9px] truncate" style="color:var(--ink-muted)" id="ldDropSub">
+              {copy.dropSub}
+            </div>
+          </div>
+          <span class="keycap dark !py-1 sm:!py-1.5 !px-2 sm:!px-2.5 !text-[9px] sm:!text-[9.5px] shrink-0">{copy.loadBtn}</span>
+          <input
+            id="ldAudioFileInput"
+            name="audio_file"
+            type="file"
+            accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.aac"
+            class="sr-only"
+          />
+        </label>
+
+        <!-- 4 Tactile ABS Synthetic Test Clip Keys -->
+        <div class="space-y-1">
+          <div class="font-mono text-[8px] sm:text-[8.5px] font-bold tracking-[0.12em] uppercase flex items-center justify-between gap-2" style="color:var(--ink-muted)">
+            <span class="shrink-0">{copy.clipStripLabel}</span>
+            <span id="ldClipHint" class="truncate text-right min-w-0"></span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5" role="group" aria-label={copy.clipStripLabel}>
+            {SYNTHETIC_CLIPS.map((clip) => {
+              const isClipActive = clip.id === matchedClip.id;
+              return (
+                <button
+                  type="button"
+                  data-synth-clip={clip.id}
+                  class={`keycap !flex-col !gap-0.5 !py-1 sm:!py-1.5 !px-1 ${isClipActive ? 'active-preset' : ''}`}
+                  aria-pressed={isClipActive ? 'true' : 'false'}
+                >
+                  <span class="text-[9.5px] sm:text-[10px] font-bold leading-none">{clip.keyLabel}</span>
+                  <span class="text-[8px] sm:text-[8.5px] font-semibold tabular-nums opacity-75 leading-none">{clip.targetBadge}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <!-- Dual Draggable Rotary Knobs + Calibrated Target LUFS / Ceiling dBTP Sliders -->
+        <div class="space-y-1.5 pt-0.5">
+          <div class="font-mono text-[8px] sm:text-[8.5px] font-bold tracking-[0.12em] uppercase" style="color:var(--ink-muted)">
+            {copy.encodersLabel}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Target LUFS Control (-28 to -8 covers every platform cleanly: 0 clamping!) -->
+            <div class="rounded-lg px-2 py-1.5 border" style="background:rgba(255,255,255,0.35);border-color:rgba(37,39,41,0.12)">
+              <div class="flex items-center gap-2 mb-1">
+                <div
+                  class="dial-cap orange !w-7 !h-7"
+                  id="ldKnobTarget"
+                  role="slider"
+                  tabindex="0"
+                  aria-label={copy.targetLufsLabel}
+                  aria-valuemin="-28"
+                  aria-valuemax="-8"
+                  aria-valuenow={matchedPlatform.targetLufs}
+                  title={copy.knobTitle}
+                >
+                  <span class="dial-indicator !h-2 !top-1"></span>
+                </div>
+                <div class="min-w-0">
+                  <label for="ldTargetSlider" class="block font-mono text-[8px] sm:text-[8.5px] font-bold tracking-wider uppercase" style="color:var(--ink-muted)">
+                    {copy.targetLufsLabel}
+                  </label>
+                  <div id="ldTargetValText" class="font-mono text-[10.5px] sm:text-[11px] font-bold tabular-nums" style="color:var(--ink)">
+                    {matchedPlatform.targetLufs.toFixed(1)} LUFS
+                  </div>
+                </div>
+              </div>
+              <input
+                id="ldTargetSlider"
+                name="target_lufs"
+                type="range"
+                min="-28"
+                max="-8"
+                step="0.5"
+                value={matchedPlatform.targetLufs}
+                class="hardware-range orange-thumb"
+              />
+            </div>
+
+            <!-- Ceiling dBTP Control (-3.5 to -0.5 covers ACX -3.0 through -0.5 cleanly: 0 clamping!) -->
+            <div class="rounded-lg px-2 py-1.5 border" style="background:rgba(255,255,255,0.35);border-color:rgba(37,39,41,0.12)">
+              <div class="flex items-center gap-2 mb-1">
+                <div
+                  class="dial-cap slate !w-7 !h-7"
+                  id="ldKnobCeiling"
+                  role="slider"
+                  tabindex="0"
+                  aria-label={copy.ceilingLabel}
+                  aria-valuemin="-3.5"
+                  aria-valuemax="-0.5"
+                  aria-valuenow={matchedPlatform.maxTruePeakDb}
+                  title={copy.knobTitle}
+                >
+                  <span class="dial-indicator !h-2 !top-1"></span>
+                </div>
+                <div class="min-w-0">
+                  <label for="ldCeilingSlider" class="block font-mono text-[8px] sm:text-[8.5px] font-bold tracking-wider uppercase" style="color:var(--ink-muted)">
+                    {copy.ceilingLabel}
+                  </label>
+                  <div id="ldCeilingValText" class="font-mono text-[10.5px] sm:text-[11px] font-bold tabular-nums" style="color:var(--ink)">
+                    {matchedPlatform.maxTruePeakDb.toFixed(1)} dBTP
+                  </div>
+                </div>
+              </div>
+              <input
+                id="ldCeilingSlider"
+                name="ceiling_dbtp"
+                type="range"
+                min="-3.5"
+                max="-0.5"
+                step="0.1"
+                value={matchedPlatform.maxTruePeakDb}
+                class="hardware-range"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="groove-h my-2 sm:my-2.5"></div>
+
+    <!-- 10-Platform Live Pass/Fail Matrix Strip (Horizontal Snap Strip on <640px Mobile, 5x2 Grid on >=640px) -->
+    <div class="space-y-1">
+      <div class="flex items-center justify-between gap-2 font-mono text-[8.5px] sm:text-[9px] font-bold tracking-[0.11em] uppercase" style="color:var(--ink-muted)">
+        <span class="truncate sm:hidden">{copy.targetStripLabelMobile}</span>
+        <span class="truncate hidden sm:inline">{copy.targetStripLabel}</span>
+        <span id="ldMatrixSummary" class="shrink-0 text-right tabular-nums" style="color:var(--ink)">
+          {localizedMatched.shortName} · {matchedPlatform.targetLufs.toFixed(1)} LUFS
+        </span>
+      </div>
+
+      <div
+        id="ldPlatformGrid"
+        class="flex overflow-x-auto snap-x no-scrollbar gap-1.5 pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0"
+        role="radiogroup"
+        aria-label={copy.targetStripLabel}
+      >
+        {PLATFORM_TARGETS.map((plat) => {
+          const isSelected = plat.id === matchedPlatform.id;
+          const loc = getLocalizedPlatform(plat);
+          return (
+            <button
+              type="button"
+              data-platform-id={plat.id}
+              role="radio"
+              aria-checked={isSelected ? 'true' : 'false'}
+              class={`keycap shrink-0 snap-start min-w-[116px] sm:min-w-0 !justify-between !px-2 !py-1.5 !text-[9.5px] sm:!text-[10px] ${isSelected ? 'active-preset' : ''}`}
+            >
+              <span class="inline-flex items-center gap-1.5 min-w-0 truncate">
+                <span class={`led !w-1.5 !h-1.5 ${isSelected ? 'on-green' : ''}`} data-plat-led={plat.id}></span>
+                <span class="truncate">{loc.shortName}</span>
+              </span>
+              <span
+                data-plat-badge={plat.id}
+                class="tabular-nums text-[8.5px] font-bold px-1 py-0.5 rounded shrink-0"
+                style="background:rgba(18,163,98,0.14);color:#0F7A49"
+              >
+                {plat.targetLufs.toFixed(0)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div class="groove-h my-2 sm:my-2.5"></div>
+
+    <!-- Action Bar: Free Exports + Pro Mastering Actions (Lands cleanly inside 390x844 First Fold!) -->
+    <div class="ld-action-bar flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <!-- Free Actions -->
+      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <button type="button" id="ldBtnFreePng" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          {copy.btnPng}
+        </button>
+        <button type="button" id="ldBtnFreePin" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          {copy.btnPin}
+        </button>
+        <button type="button" id="ldBtnCopyJson" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          <span class="sm:hidden">{copy.btnJsonShort}</span>
+          <span class="hidden sm:inline">{copy.btnJson}</span>
+        </button>
+        <button type="button" id="ldBtnCopyMd" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          <span class="sm:hidden">{copy.btnMdShort}</span>
+          <span class="hidden sm:inline">{copy.btnMd}</span>
+        </button>
+        <button type="button" id="ldBtnCopyFfmpeg" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          <span class="sm:hidden">{copy.btnFfmpegShort}</span>
+          <span class="hidden sm:inline">{copy.btnFfmpeg}</span>
+        </button>
+        <button type="button" id="ldBtnCopyEmbed" class="keycap !py-1.5 !px-2 !text-[9.5px] sm:!text-[10px] sm-only-keycap hidden sm:inline-flex">
+          {copy.btnEmbed}
+        </button>
+        <button type="button" id="ldBtnShare" class="keycap !py-1 !px-2 sm:!py-1.5 !text-[9px] sm:!text-[10px]">
+          {copy.btnShare}
+        </button>
+      </div>
+
+      <!-- Pro Actions ($29 Broadcast Master Pack) + 16-bit / 24-bit WAV Depth Toggle -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div
+          role="group"
+          aria-label="WAV bit depth"
+          class="inline-flex items-center rounded-md p-0.5 border shrink-0"
+          style="background:#D8D6CE;border-color:#B7B5AD;box-shadow:inset 0 1px 2px rgba(0,0,0,0.14)"
+        >
+          <button
+            type="button"
+            data-bit-depth="16"
+            aria-pressed="true"
+            class="rounded px-1.5 py-1 font-mono text-[9.5px] font-bold cursor-pointer transition-colors bg-[#252729] text-[#F4F3EE]"
+          >
+            16b
+          </button>
+          <button
+            type="button"
+            data-bit-depth="24"
+            aria-pressed="false"
+            class="rounded px-1.5 py-1 font-mono text-[9.5px] font-bold cursor-pointer transition-colors text-[#5C5F63] hover:text-[#252729]"
+          >
+            24b
+          </button>
+        </div>
+
+        <button type="button" id="ldBtnExportWav" class="keycap orange !py-1.5 sm:!py-2 !px-3 !text-[10px] sm:!text-[10.5px] flex-1 sm:flex-none">
+          <span class="led on-amber !w-1.5 !h-1.5" id="ldWavLed"></span>
+          <span id="ldWavBtnLabel">{copy.btnWav}</span>
+        </button>
+        <button type="button" id="ldBtnExportPdf" class="keycap dark !py-1.5 sm:!py-2 !px-3 !text-[10px] sm:!text-[10.5px] flex-1 sm:flex-none">
+          <span>{copy.btnPdf}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Status Feedback Strip (px-6 sm:px-7 clears bottom corner Torx screws cleanly) -->
+    <div
+      id="ldFeedbackBar"
+      class="mt-2 pt-1.5 px-6 sm:px-7 border-t flex flex-wrap items-center justify-between gap-2 font-mono text-[8.5px] sm:text-[9px] tracking-[0.08em]"
+      style="border-color:rgba(37,39,41,0.14);color:var(--ink-muted)"
+    >
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span id="ldStatusMsg">{copy.footLocal}</span>
+        <button
+          type="button"
+          id="ldCustomFixNudge"
+          class="hidden font-mono text-[8.5px] sm:text-[9px] font-bold underline cursor-pointer text-[#CC4100] hover:text-[#FF5500]"
+        ></button>
+      </div>
+      <span class="hidden sm:inline shrink-0">{copy.footSpec}</span>
+    </div>
+  </div>
+
+  <!-- Golden-3-Second Post-Free-Action Pro Toast -->
+  <div
+    id="ldProToast"
+    role="status"
+    class="hidden fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border p-3.5 shadow-2xl"
+    style="background:#171A1D;border-color:#FF5500;color:#F3F2EE"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF8C52]">
+          <span class="orange-pip !w-2 !h-2"></span>
+          <span>LUFSDeck {copy.modalBadge}</span>
+        </div>
+        <p id="ldProToastText" class="text-xs leading-snug text-[#E7F2F5]"></p>
+      </div>
+      <button type="button" id="ldProToastClose" aria-label="Close" class="font-mono text-xs text-[#8CA0A8] hover:text-white px-1 cursor-pointer">
+        &times;
+      </button>
+    </div>
+    <div class="mt-2.5 flex items-center gap-2">
+      <button type="button" id="ldProToastCta" class="keycap orange !py-1.5 !px-3 !text-[10px] flex-1">
+        {copy.toastAction}
+      </button>
+    </div>
+  </div>
+
+  <!-- Parameter-Bound Pro Modal -->
+  <div
+    id="ldProModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ldProModalTitle"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    style="background:rgba(14,17,19,0.72);backdrop-filter:blur(4px)"
+  >
+    <div class="hardware-unit max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-widest uppercase" style="color:var(--orange)">
+            <span class="orange-pip !w-2 !h-2"></span>
+            <span>{copy.modalBadge}</span>
+          </div>
+          <h2 id="ldProModalTitle" class="text-lg sm:text-xl font-bold leading-snug" style="color:var(--ink)">
+            {copy.modalDefaultTitle}
+          </h2>
+          <p class="text-xs" style="color:var(--ink-muted)">{copy.modalSubtitle}</p>
+        </div>
+        <button type="button" id="ldProModalClose" aria-label="Close" class="keycap !py-1 !px-2 !text-xs">
+          &times;
+        </button>
+      </div>
+
+      <!-- Active Parameter Summary OLED Strip -->
+      <div class="oled-bezel !p-1">
+        <div class="oled-screen px-3 py-2 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2">
+          <span id="ldModalSpecTarget" class="text-[#20E67F] font-bold">{localizedMatched.shortName} · {matchedPlatform.targetLufs.toFixed(1)} LUFS</span>
+          <span id="ldModalSpecGain" class="text-[#FF9F1C] font-bold">{copy.modalTrimLabel}: 0.0 dB · {copy.modalCeilLabel}: {matchedPlatform.maxTruePeakDb.toFixed(1)} dBTP</span>
+        </div>
+      </div>
+
+      <ul class="space-y-1.5 text-xs font-medium" style="color:var(--ink)">
+        <li class="flex items-start gap-2"><span class="text-[#12A362] font-bold">&#10003;</span><span>{copy.modalInclude1}</span></li>
+        <li class="flex items-start gap-2"><span class="text-[#12A362] font-bold">&#10003;</span><span>{copy.modalInclude2}</span></li>
+        <li class="flex items-start gap-2"><span class="text-[#12A362] font-bold">&#10003;</span><span>{copy.modalInclude3}</span></li>
+      </ul>
+
+      <div class="font-mono text-[10.5px]">
+        <a
+          href="/samples/lufsdeck-sample-compliance-report.pdf"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1 font-semibold underline hover:opacity-80"
+          style="color:var(--orange-dark)"
+        >
+          <span>{copy.modalSamplePdf}</span>
+          <span aria-hidden="true">&#8599;</span>
+        </a>
+      </div>
+
+      <div class="space-y-2">
+        <a
+          id="ldProCheckoutLink"
+          href="https://lufsdeck.com/pricing/"
+          data-fallback-checkout="https://lufsdeck.com/pricing/"
+          class="keycap orange w-full !py-2.5 !text-xs"
+        >
+          {copy.modalBuyBtn}
+        </a>
+        <p class="font-mono text-[10px] text-center font-semibold" style="color:var(--ink-muted)">
+          {copy.modalPayNote}
+        </p>
+        <p id="ldProCheckoutUnconf" class="hidden font-mono text-[10px] text-center" style="color:var(--ink-muted)">
+          {copy.modalUnconf}
+        </p>
+        <button type="button" id="ldModalFreePngBtn" class="keycap w-full !py-2 !text-[10.5px]">
+          {copy.modalFreeBtn}
+        </button>
+      </div>
+
+      <!-- Inline Unlock Form -->
+      <div class="pt-3 border-t space-y-2" style="border-color:rgba(37,39,41,0.16)">
+        <form id="ldUnlockForm" class="flex items-center gap-2">
+          <input
+            id="ldUnlockInput"
+            name="unlock_code"
+            type="text"
+            placeholder={copy.modalUnlockPlaceholder}
+            class="flex-1 min-w-0 rounded-md border px-2.5 py-1.5 font-mono text-xs bg-white/80"
+            style="border-color:#B7B5AD;color:var(--ink)"
+          />
+          <button type="submit" class="keycap dark !py-1.5 !px-3 !text-[10.5px] shrink-0">
+            {copy.modalUnlockBtn}
+          </button>
+        </form>
+        <p id="ldUnlockMsg" class="hidden font-mono text-[10px]"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    buildCompliancePdf,
+    encodeNormalizedWav,
+    generateSyntheticClip,
+    getOrCreateAudioContext,
+    measureAudioLoudness,
+    playHardwareClick,
+    type LoudnessMetrics,
+    type SyntheticClipSpec,
+  } from '../lib/audio-dsp';
+  import {
+    consumeHashUnlockCode,
+    markLivePreviewOnce,
+    safeCopyText,
+    safeStorageGet,
+    trackEvent,
+    verifyUnlockCode,
+    wireCheckoutLink,
+  } from '@mf/core/client/checkout';
+
+  interface PlatformInfo {
+    id: string;
+    slug: string;
+    name: string;
+    canonicalName?: string;
+    shortName: string;
+    category: string;
+    targetLufs: number;
+    toleranceLu: number;
+    maxTruePeakDb: number;
+    turnsUpQuiet: boolean;
+  }
+
+  interface DeckBoot {
+    lang: 'en' | 'de' | 'ja';
+    initialPlatformId: string;
+    initialClipId: SyntheticClipSpec['id'];
+    siteUrl: string;
+    priceDisplay: string;
+    copy: Record<string, string>;
+    platforms: PlatformInfo[];
+  }
+
+  const PLATFORM_ALIASES: Record<string, string> = {
+    'ebu-r128': 'ebu_r128',
+    'apple-podcasts': 'apple_podcasts',
+    'audible-acx': 'acx',
+    'apple-music': 'apple_music',
+    'atsc-a85': 'atsc_a85',
+    tiktok: 'tiktok',
+    tiktok_reels: 'tiktok',
+    'tiktok-reels': 'tiktok',
+    twitch: 'twitch',
+  };
+
+  const root = document.querySelector<HTMLElement>('.lufs-deck-root');
+  if (root && !root.dataset.mounted) {
+    root.dataset.mounted = '1';
+    const boot = JSON.parse(root.dataset.boot || '{}') as DeckBoot;
+    const c = boot.copy;
+
+    const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`);
+
+    const state = {
+      lang: boot.lang || 'en',
+      platformId: boot.initialPlatformId || 'spotify',
+      targetLufs: -14.0,
+      ceilingDbtp: -1.0,
+      wavBitDepth: 16 as 16 | 24,
+      auditionMode: 'raw' as 'raw' | 'norm',
+      channels: [] as Float32Array[],
+      sampleRate: 48000,
+      metrics: null as LoudnessMetrics | null,
+      activeClipId: (boot.initialClipId || 'pop-master') as SyntheticClipSpec['id'] | 'custom',
+      unlocked: safeStorageGet('local', '_unlocked') === '1',
+      playingSource: null as AudioBufferSourceNode | null,
+      playingGain: null as GainNode | null,
+      playStartCtxTime: 0,
+      playDurationSec: 0,
+      playRafId: 0,
+      toastShown: safeStorageGet('session', '_ld_toast_shown') === '1',
+      toastTimer: 0 as number,
+    };
+
+    // Parse ?platform= and optional stateful telemetry (?lufs=...&tp=...&lra=...)
+    let sharedParams: { lufs: number; tp?: number; lra?: number } | null = null;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const qsPlat = sp.get('platform');
+      if (qsPlat) {
+        const norm = qsPlat.trim().toLowerCase();
+        const aliasTarget = PLATFORM_ALIASES[norm] || norm;
+        const hit = boot.platforms.find(
+          (p) =>
+            p.id === aliasTarget ||
+            p.id === norm ||
+            p.slug === norm ||
+            p.id.replace(/_/g, '-') === norm
+        );
+        if (hit) state.platformId = hit.id;
+      }
+      const qsLufs = sp.get('lufs');
+      if (qsLufs !== null && qsLufs.trim() !== '') {
+        const parsedLufs = Number(qsLufs);
+        if (Number.isFinite(parsedLufs) && parsedLufs >= -70 && parsedLufs <= 0) {
+          const rawTp = sp.get('tp');
+          const rawLra = sp.get('lra');
+          const parsedTp = rawTp !== null && rawTp.trim() !== '' ? Number(rawTp) : NaN;
+          const parsedLra = rawLra !== null && rawLra.trim() !== '' ? Number(rawLra) : NaN;
+          sharedParams = {
+            lufs: parsedLufs,
+            tp: Number.isFinite(parsedTp) ? parsedTp : undefined,
+            lra: Number.isFinite(parsedLra) ? parsedLra : undefined,
+          };
+        }
+      }
+    } catch {}
+
+    function getActivePlatform(): PlatformInfo {
+      return boot.platforms.find((p) => p.id === state.platformId) || boot.platforms[0];
+    }
+
+    function evaluateForPlatform(p: PlatformInfo, targetOverride?: number, ceilOverride?: number) {
+      const m = state.metrics;
+      const tLufs = targetOverride ?? p.targetLufs;
+      const cDbtp = ceilOverride ?? p.maxTruePeakDb;
+      if (!m) {
+        return {
+          status: 'PASS' as 'PASS' | 'CLIP_RISK' | 'ATTENUATED' | 'TOO_QUIET',
+          gainDeltaDb: 0,
+          playbackShiftDb: 0,
+          peakOk: true,
+          lufsOk: true,
+          platform: p,
+        };
+      }
+      const gainDeltaDb = Number((tLufs - m.integratedLufs).toFixed(1));
+      const playbackShiftDb = gainDeltaDb > 0 && !p.turnsUpQuiet ? 0 : gainDeltaDb;
+      const peakOk = m.truePeakDbtp <= cDbtp + 0.05;
+      const lufsOk = Math.abs(m.integratedLufs - tLufs) <= p.toleranceLu;
+      const status: 'PASS' | 'CLIP_RISK' | 'ATTENUATED' | 'TOO_QUIET' =
+        peakOk && lufsOk ? 'PASS' : !peakOk ? 'CLIP_RISK' : gainDeltaDb < 0 ? 'ATTENUATED' : 'TOO_QUIET';
+      return { status, gainDeltaDb, playbackShiftDb, peakOk, lufsOk, platform: p };
+    }
+
+    function evaluateCurrent() {
+      const p = getActivePlatform();
+      return evaluateForPlatform(p, state.targetLufs, state.ceilingDbtp);
+    }
+
+    function computeAuditionGainLinear(): { gainLin: number; appliedDb: number } {
+      const base = 0.65;
+      if (state.auditionMode === 'raw' || !state.metrics) {
+        return { gainLin: base, appliedDb: 0 };
+      }
+      const ev = evaluateCurrent();
+      const shiftDb = ev.playbackShiftDb;
+      const scaled = base * Math.pow(10, Math.max(-24, Math.min(12, shiftDb)) / 20);
+      return { gainLin: Math.max(0.04, Math.min(1.15, scaled)), appliedDb: shiftDb };
+    }
+
+    function updateAuditionGainLive(): void {
+      if (!state.playingGain) return;
+      const ctx = getOrCreateAudioContext();
+      if (!ctx) return;
+      const { gainLin } = computeAuditionGainLinear();
+      try {
+        state.playingGain.gain.setTargetAtTime(gainLin, ctx.currentTime, 0.025);
+      } catch {}
+    }
+
+    function applyPlatformTarget(platId: string, silent = false): void {
+      const p = boot.platforms.find((item) => item.id === platId) || boot.platforms[0];
+      state.platformId = p.id;
+      state.targetLufs = p.targetLufs;
+      state.ceilingDbtp = p.maxTruePeakDb;
+
+      const tSlider = $<HTMLInputElement>('ldTargetSlider');
+      const cSlider = $<HTMLInputElement>('ldCeilingSlider');
+      if (tSlider) tSlider.value = String(state.targetLufs);
+      if (cSlider) cSlider.value = String(state.ceilingDbtp);
+
+      root?.querySelectorAll<HTMLButtonElement>('[data-platform-id]').forEach((btn) => {
+        const active = btn.dataset.platformId === p.id;
+        btn.classList.toggle('active-preset', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+
+      if (!silent) {
+        playHardwareClick(true);
+        markLivePreviewOnce(`platform:${p.id}`);
+        trackEvent('tool_interact', `platform:${p.id}`);
+      }
+      updateAuditionGainLive();
+      renderTelemetry();
+      renderSharedBanner();
+    }
+
+    function setStatusMessage(msg: string): void {
+      const el = $<HTMLElement>('ldStatusMsg');
+      if (el) el.textContent = msg;
+    }
+
+    function syncRotaryVisuals(): void {
+      // Target LUFS range [-28, -8] -> [-135deg, +135deg]
+      const tNorm = Math.max(0, Math.min(1, (state.targetLufs - -28) / 20));
+      const cNorm = Math.max(0, Math.min(1, (state.ceilingDbtp - -3.5) / 3.0));
+      const kTarget = $<HTMLElement>('ldKnobTarget');
+      const kCeil = $<HTMLElement>('ldKnobCeiling');
+      if (kTarget) {
+        kTarget.style.transform = `rotate(${(-135 + tNorm * 270).toFixed(1)}deg)`;
+        kTarget.setAttribute('aria-valuenow', state.targetLufs.toFixed(1));
+      }
+      if (kCeil) {
+        kCeil.style.transform = `rotate(${(-135 + cNorm * 270).toFixed(1)}deg)`;
+        kCeil.setAttribute('aria-valuenow', state.ceilingDbtp.toFixed(1));
+      }
+
+      const tText = $<HTMLElement>('ldTargetValText');
+      const cText = $<HTMLElement>('ldCeilingValText');
+      if (tText) tText.textContent = `${state.targetLufs.toFixed(1)} LUFS`;
+      if (cText) cText.textContent = `${state.ceilingDbtp.toFixed(1)} dBTP`;
+    }
+
+    function drawOledCanvas(playProgress = -1): void {
+      const canvas = $<HTMLCanvasElement>('lufsOledCanvas');
+      if (!canvas || !state.metrics) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, Math.round(rect.width || 460));
+      const h = Math.max(54, Math.round(rect.height || 86));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const m = state.metrics;
+
+      // 1. Top Segmented LED Bar: Integrated LUFS (-36 .. -4 LUFS)
+      const labelW = 34;
+      const barX = labelW;
+      const barW = w - labelW - 4;
+      const segCount = 32;
+      const gap = 2;
+      const segW = Math.max(2, (barW - gap * (segCount - 1)) / segCount);
+
+      const lufsNorm = Math.max(0, Math.min(1, (m.integratedLufs - -36) / 32));
+      const targetNorm = Math.max(0, Math.min(1, (state.targetLufs - -36) / 32));
+      const barH = Math.max(7, Math.round(h * 0.16));
+      const yLufs = 3;
+
+      ctx.font = '600 8px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#7B929B';
+      ctx.fillText('LUFS', 0, yLufs + barH - 1);
+
+      for (let i = 0; i < segCount; i++) {
+        const frac = (i + 0.5) / segCount;
+        const lit = frac <= lufsNorm;
+        const sx = barX + i * (segW + gap);
+        let col = '#1D2429';
+        if (lit) {
+          if (frac > targetNorm + 0.08) col = '#FF9F1C';
+          else if (frac > 0.86) col = '#EF4444';
+          else col = '#20E67F';
+        }
+        ctx.fillStyle = col;
+        ctx.fillRect(sx, yLufs, segW, barH);
+      }
+      const tx = barX + targetNorm * barW;
+      ctx.fillStyle = '#FF5500';
+      ctx.fillRect(tx - 1, yLufs - 2, 2, barH + 4);
+
+      // 2. Second Segmented LED Bar: True Peak (-18 .. +1 dBTP)
+      const yPeak = yLufs + barH + 6;
+      const peakNorm = Math.max(0, Math.min(1, (m.truePeakDbtp - -18) / 19));
+      const ceilNorm = Math.max(0, Math.min(1, (state.ceilingDbtp - -18) / 19));
+
+      ctx.fillStyle = '#7B929B';
+      ctx.fillText('PEAK', 0, yPeak + barH - 1);
+
+      for (let i = 0; i < segCount; i++) {
+        const frac = (i + 0.5) / segCount;
+        const lit = frac <= peakNorm;
+        const sx = barX + i * (segW + gap);
+        let col = '#1D2429';
+        if (lit) {
+          if (frac > ceilNorm) col = '#EF4444';
+          else if (frac > ceilNorm - 0.12) col = '#FF9F1C';
+          else col = '#20E67F';
+        }
+        ctx.fillStyle = col;
+        ctx.fillRect(sx, yPeak, segW, barH);
+      }
+      const cx = barX + ceilNorm * barW;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(cx - 1, yPeak - 2, 2, barH + 4);
+
+      // 3. Lower Waveform + Loudness Trace Plot
+      const plotTop = yPeak + barH + 6;
+      const plotH = Math.max(16, h - plotTop - 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillRect(0, plotTop, w, plotH);
+
+      const refY = plotTop + (1 - Math.max(0, Math.min(1, (state.targetLufs - -42) / 38))) * plotH;
+      ctx.strokeStyle = 'rgba(255,85,0,0.45)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, refY);
+      ctx.lineTo(w, refY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const peaks = m.waveformPeaks || [];
+      if (peaks.length > 0) {
+        const bw = w / peaks.length;
+        ctx.fillStyle = state.auditionMode === 'norm' && playProgress >= 0 ? 'rgba(255, 159, 28, 0.34)' : 'rgba(54, 240, 144, 0.28)';
+        for (let i = 0; i < peaks.length; i++) {
+          const bh = Math.max(2, peaks[i] * plotH * 0.9);
+          ctx.fillRect(i * bw, plotTop + (plotH - bh) * 0.5, Math.max(1, bw - 1), bh);
+        }
+      }
+
+      const trace = m.shortTermTrace || [];
+      if (trace.length > 1) {
+        ctx.strokeStyle = state.auditionMode === 'norm' && playProgress >= 0 ? '#FF9F1C' : '#20E67F';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < trace.length; i++) {
+          const x = (i / (trace.length - 1)) * w;
+          const norm = Math.max(0, Math.min(1, (trace[i] - -42) / 38));
+          const y = plotTop + (1 - norm) * plotH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // 4. Live Animated Orange Playhead Sweep
+      if (playProgress >= 0 && playProgress <= 1) {
+        const px = Math.max(1, Math.min(w - 1, playProgress * w));
+        ctx.fillStyle = 'rgba(255, 85, 0, 0.25)';
+        ctx.fillRect(px - 3, plotTop, 6, plotH);
+        ctx.fillStyle = '#FF5500';
+        ctx.fillRect(px - 1, plotTop, 2, plotH);
+        ctx.beginPath();
+        ctx.moveTo(px - 4, plotTop);
+        ctx.lineTo(px + 4, plotTop);
+        ctx.lineTo(px, plotTop + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    function updateTenPlatformMatrix(): void {
+      if (!state.metrics) return;
+      let passCount = 0;
+      let clipCount = 0;
+
+      boot.platforms.forEach((p) => {
+        const ev = evaluateForPlatform(p);
+        if (ev.status === 'PASS') passCount++;
+        if (ev.status === 'CLIP_RISK') clipCount++;
+
+        const led = root?.querySelector<HTMLElement>(`[data-plat-led="${p.id}"]`);
+        const badge = root?.querySelector<HTMLElement>(`[data-plat-badge="${p.id}"]`);
+
+        if (led) {
+          led.classList.remove('on-green', 'on-amber', 'on-red');
+          led.classList.add(ev.status === 'PASS' ? 'on-green' : ev.status === 'CLIP_RISK' ? 'on-red' : 'on-amber');
+        }
+        if (badge) {
+          if (ev.status === 'PASS') {
+            badge.textContent = c.shortPass;
+            badge.style.background = 'rgba(18,163,98,0.16)';
+            badge.style.color = '#0D7A48';
+          } else if (ev.status === 'CLIP_RISK') {
+            badge.textContent = c.shortClip;
+            badge.style.background = 'rgba(220,38,38,0.16)';
+            badge.style.color = '#B91C1C';
+          } else {
+            badge.textContent = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)}dB`;
+            badge.style.background = 'rgba(217,119,6,0.16)';
+            badge.style.color = '#92400E';
+          }
+        }
+      });
+
+      const summaryEl = $<HTMLElement>('ldMatrixSummary');
+      const activePlat = getActivePlatform();
+      if (summaryEl) {
+        const clipTag = clipCount > 0 ? ` · ${clipCount} ${c.shortClip}` : '';
+        summaryEl.textContent = `${passCount}/10 ${c.shortPass}${clipTag} · ${activePlat.shortName}`;
+      }
+    }
+
+    function updateAcxBadges(): void {
+      const strip = $<HTMLElement>('ldAcxStrip');
+      const m = state.metrics;
+      if (!strip || !m) return;
+      const isAcx = state.platformId === 'acx';
+      strip.classList.toggle('hidden', !isAcx);
+      const floorLabelEl = $<HTMLElement>('ldFloorLabel');
+      if (floorLabelEl) {
+        floorLabelEl.textContent = isAcx ? c.floorLabel : c.minRmsLabel;
+      }
+      if (!isAcx) return;
+
+      const rmsOk = m.rmsDbfs >= -23.0 && m.rmsDbfs <= -18.0;
+      const peakOk = m.truePeakDbtp <= -2.95;
+      const floorOk = m.noiseFloorDbfs <= -59.5;
+
+      const styleBadge = (el: HTMLElement | null, ok: boolean, txt: string) => {
+        if (!el) return;
+        el.textContent = txt;
+        if (ok) {
+          el.style.background = 'rgba(32,230,127,0.15)';
+          el.style.borderColor = 'rgba(32,230,127,0.45)';
+          el.style.color = '#36F090';
+        } else {
+          el.style.background = 'rgba(239,68,68,0.18)';
+          el.style.borderColor = 'rgba(239,68,68,0.5)';
+          el.style.color = '#FCA5A5';
+        }
+      };
+
+      styleBadge($<HTMLElement>('ldAcxRms'), rmsOk, `RMS ${m.rmsDbfs.toFixed(1)} (-23..-18)`);
+      styleBadge($<HTMLElement>('ldAcxPeak'), peakOk, `${c.acxPeakLabel} ${m.truePeakDbtp.toFixed(1)} (<= -3.0)`);
+      styleBadge($<HTMLElement>('ldAcxFloor'), floorOk, `${c.acxFloorLabel} ${m.noiseFloorDbfs.toFixed(0)} (<= -60)`);
+    }
+
+    function updateCustomFixNudge(): void {
+      const nudgeBtn = $<HTMLButtonElement>('ldCustomFixNudge');
+      if (!nudgeBtn || !state.metrics) return;
+      const ev = evaluateCurrent();
+      if (state.activeClipId !== 'custom' || ev.status === 'PASS') {
+        nudgeBtn.classList.add('hidden');
+        return;
+      }
+      const trim = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)} dB`;
+      const ceil = `${state.ceilingDbtp.toFixed(1)} dBTP`;
+      if (state.lang === 'de') {
+        nudgeBtn.textContent = `${trim} Pegel + ${ceil} Limiter korrigieren -> ${state.wavBitDepth}-Bit WAV exportieren`;
+      } else if (state.lang === 'ja') {
+        nudgeBtn.textContent = `${trim}補正 + ${ceil}リミッターで修正 -> ${state.wavBitDepth}-bit WAV書き出し`;
+      } else {
+        const issue = ev.status === 'CLIP_RISK' ? 'clip risk' : ev.status === 'ATTENUATED' ? `${trim} penalty` : `${trim} quiet mix`;
+        nudgeBtn.textContent = `Fix ${issue} + limit to ${ceil} -> Export ${state.wavBitDepth}-bit WAV`;
+      }
+      nudgeBtn.classList.remove('hidden');
+    }
+
+    function renderSharedBanner(): void {
+      if (!sharedParams) return;
+      const banner = $<HTMLElement>('ldSharedBanner');
+      const sumEl = $<HTMLElement>('ldSharedSummary');
+      const verdEl = $<HTMLElement>('ldSharedVerdict');
+      if (!banner || !sumEl || !verdEl) return;
+
+      const p = getActivePlatform();
+      const lufs = sharedParams.lufs;
+      const tp = sharedParams.tp ?? -1.0;
+      const lra = sharedParams.lra;
+      const peakOk = tp <= state.ceilingDbtp + 0.05;
+      const lufsOk = Math.abs(lufs - state.targetLufs) <= p.toleranceLu;
+      const delta = Number((state.targetLufs - lufs).toFixed(1));
+      const status = peakOk && lufsOk ? 'PASS' : !peakOk ? 'CLIP_RISK' : delta < 0 ? 'ATTENUATED' : 'TOO_QUIET';
+      const label =
+        status === 'PASS' ? c.statusPass : status === 'CLIP_RISK' ? c.statusClip : status === 'ATTENUATED' ? c.statusAtten : c.statusQuiet;
+
+      sumEl.textContent = `${lufs.toFixed(1)} LUFS · ${tp > 0 ? '+' : ''}${tp.toFixed(1)} dBTP${lra !== undefined ? ` · ${lra.toFixed(1)} LU LRA` : ''} (${p.shortName} ${state.targetLufs.toFixed(1)} · ${delta >= 0 ? '+' : ''}${delta.toFixed(1)} dB)`;
+      verdEl.textContent = label;
+      if (status === 'PASS') {
+        verdEl.style.background = 'rgba(32,230,127,0.18)';
+        verdEl.style.color = '#36F090';
+      } else if (status === 'CLIP_RISK') {
+        verdEl.style.background = 'rgba(239,68,68,0.22)';
+        verdEl.style.color = '#FCA5A5';
+      } else {
+        verdEl.style.background = 'rgba(255,159,28,0.2)';
+        verdEl.style.color = '#FFB84D';
+      }
+      banner.classList.remove('hidden');
+    }
+
+    function renderTelemetry(): void {
+      syncRotaryVisuals();
+      const m = state.metrics;
+      if (!m) return;
+
+      const ev = evaluateCurrent();
+      const statusLabel =
+        ev.status === 'PASS'
+          ? c.statusPass
+          : ev.status === 'CLIP_RISK'
+            ? c.statusClip
+            : ev.status === 'ATTENUATED'
+              ? c.statusAtten
+              : c.statusQuiet;
+
+      const lufsEl = $<HTMLElement>('ldValLufs');
+      const peakEl = $<HTMLElement>('ldValPeak');
+      const lraEl = $<HTMLElement>('ldValLra');
+      const deltaEl = $<HTMLElement>('ldValDelta');
+      const stEl = $<HTMLElement>('ldValStMax');
+      const momEl = $<HTMLElement>('ldValMomMax');
+      const rmsEl = $<HTMLElement>('ldValRms');
+      const floorEl = $<HTMLElement>('ldValFloor');
+      const targetSpecEl = $<HTMLElement>('ldValTargetSpec');
+      const trackEl = $<HTMLElement>('ldTrackName');
+      const srEl = $<HTMLElement>('ldSampleRate');
+      const pillEl = $<HTMLElement>('ldOledPill');
+      const topLed = $<HTMLElement>('ldTopLed');
+      const topStatus = $<HTMLElement>('ldTopStatus');
+
+      if (lufsEl) {
+        lufsEl.textContent = m.integratedLufs.toFixed(1);
+        lufsEl.style.color = ev.status === 'PASS' ? '#20E67F' : ev.status === 'CLIP_RISK' ? '#EF4444' : '#FF9F1C';
+      }
+      if (peakEl) {
+        peakEl.textContent = `${m.truePeakDbtp > 0 ? '+' : ''}${m.truePeakDbtp.toFixed(1)}`;
+        peakEl.style.color = ev.peakOk ? '#E7F2F5' : '#EF4444';
+      }
+      if (lraEl) lraEl.textContent = m.lraLu.toFixed(1);
+      if (deltaEl) {
+        deltaEl.textContent = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)}`;
+        deltaEl.style.color = Math.abs(ev.gainDeltaDb) <= ev.platform.toleranceLu ? '#20E67F' : '#FF9F1C';
+      }
+      if (stEl) stEl.textContent = m.shortTermMaxLufs.toFixed(1);
+      if (momEl) momEl.textContent = m.momentaryMaxLufs.toFixed(1);
+      if (rmsEl) rmsEl.textContent = m.rmsDbfs.toFixed(1);
+      if (floorEl) floorEl.textContent = m.noiseFloorDbfs.toFixed(0);
+      if (targetSpecEl) targetSpecEl.textContent = `${state.targetLufs.toFixed(1)} / ${state.ceilingDbtp.toFixed(1)}`;
+      if (trackEl) trackEl.textContent = m.trackName;
+      if (srEl) srEl.textContent = `${(m.sampleRate / 1000).toFixed(1)}kHz · ${m.channels}CH`;
+
+      if (pillEl) {
+        pillEl.textContent = statusLabel;
+        if (ev.status === 'PASS') {
+          pillEl.style.background = 'rgba(32,230,127,0.16)';
+          pillEl.style.color = '#36F090';
+          pillEl.style.borderColor = 'rgba(32,230,127,0.45)';
+        } else if (ev.status === 'CLIP_RISK') {
+          pillEl.style.background = 'rgba(239,68,68,0.2)';
+          pillEl.style.color = '#FCA5A5';
+          pillEl.style.borderColor = 'rgba(239,68,68,0.55)';
+        } else {
+          pillEl.style.background = 'rgba(255,159,28,0.18)';
+          pillEl.style.color = '#FFB84D';
+          pillEl.style.borderColor = 'rgba(255,159,28,0.5)';
+        }
+      }
+
+      if (topLed) {
+        topLed.classList.remove('on-green', 'on-amber', 'on-red');
+        topLed.classList.add(ev.status === 'PASS' ? 'on-green' : ev.status === 'CLIP_RISK' ? 'on-red' : 'on-amber');
+      }
+      if (topStatus) topStatus.textContent = statusLabel;
+
+      updateTenPlatformMatrix();
+      updateAcxBadges();
+      updateCustomFixNudge();
+      drawOledCanvas(state.playingSource ? 0 : -1);
+    }
+
+    function loadSyntheticClip(clipId: SyntheticClipSpec['id'], silent = false): void {
+      stopAudition();
+      const res = generateSyntheticClip(clipId, state.lang);
+      state.channels = res.channels;
+      state.sampleRate = res.sampleRate;
+      state.metrics = res.metrics;
+      state.activeClipId = clipId;
+
+      root?.querySelectorAll<HTMLButtonElement>('[data-synth-clip]').forEach((btn) => {
+        const active = btn.dataset.synthClip === clipId;
+        btn.classList.toggle('active-preset', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      const hint = $<HTMLElement>('ldClipHint');
+      if (hint) hint.textContent = res.spec.subtitle[state.lang];
+
+      if (!silent) {
+        playHardwareClick(false);
+        markLivePreviewOnce(`synth:${clipId}`);
+        trackEvent('tool_interact', `synth:${clipId}`);
+      }
+      renderTelemetry();
+    }
+
+    function tickPlayhead(): void {
+      if (!state.playingSource) return;
+      const ctx = getOrCreateAudioContext();
+      if (!ctx || state.playDurationSec <= 0) return;
+      const elapsed = ctx.currentTime - state.playStartCtxTime;
+      const progress = Math.max(0, Math.min(1, elapsed / state.playDurationSec));
+      drawOledCanvas(progress);
+      if (progress < 1) {
+        state.playRafId = window.requestAnimationFrame(tickPlayhead);
+      }
+    }
+
+    function stopAudition(): void {
+      if (state.playRafId) {
+        window.cancelAnimationFrame(state.playRafId);
+        state.playRafId = 0;
+      }
+      if (state.playingSource) {
+        try {
+          state.playingSource.stop();
+          state.playingSource.disconnect();
+        } catch {}
+        state.playingSource = null;
+      }
+      if (state.playingGain) {
+        try {
+          state.playingGain.disconnect();
+        } catch {}
+        state.playingGain = null;
+      }
+      const btn = $<HTMLButtonElement>('ldAuditionBtn');
+      const txt = $<HTMLElement>('ldAuditionText');
+      const led = $<HTMLElement>('ldPlayLed');
+      if (btn) btn.setAttribute('aria-pressed', 'false');
+      if (txt) txt.textContent = c.audition;
+      if (led) led.classList.remove('on-green');
+      drawOledCanvas(-1);
+    }
+
+    function toggleAudition(): void {
+      if (state.playingSource) {
+        stopAudition();
+        playHardwareClick(true);
+        return;
+      }
+      if (state.channels.length === 0) return;
+      const ctx = getOrCreateAudioContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+      const numCh = state.channels.length;
+      const maxSamples = Math.min(state.channels[0].length, state.sampleRate * 12);
+      const buf = ctx.createBuffer(numCh, maxSamples, state.sampleRate);
+      for (let ch = 0; ch < numCh; ch++) {
+        buf.copyToChannel(state.channels[ch].subarray(0, maxSamples), ch);
+      }
+
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      const { gainLin, appliedDb } = computeAuditionGainLinear();
+      gain.gain.setValueAtTime(gainLin, ctx.currentTime);
+      src.buffer = buf;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.onended = () => {
+        if (state.playingSource === src) stopAudition();
+      };
+      state.playingSource = src;
+      state.playingGain = gain;
+      state.playStartCtxTime = ctx.currentTime;
+      state.playDurationSec = maxSamples / state.sampleRate;
+      src.start();
+
+      const btn = $<HTMLButtonElement>('ldAuditionBtn');
+      const txt = $<HTMLElement>('ldAuditionText');
+      const led = $<HTMLElement>('ldPlayLed');
+      if (btn) btn.setAttribute('aria-pressed', 'true');
+      if (txt) txt.textContent = c.stop;
+      if (led) led.classList.add('on-green');
+      if (state.auditionMode === 'norm') {
+        const ev = evaluateCurrent();
+        setStatusMessage(
+          `A/B ${c.abNorm}: ${appliedDb >= 0 ? '+' : ''}${appliedDb.toFixed(1)} dB (${ev.platform.shortName})`
+        );
+      }
+      state.playRafId = window.requestAnimationFrame(tickPlayhead);
+      trackEvent('tool_interact', `audition_play:${state.auditionMode}`);
+    }
+
+    function toggleAbMode(): void {
+      playHardwareClick(true);
+      state.auditionMode = state.auditionMode === 'raw' ? 'norm' : 'raw';
+      const btn = $<HTMLButtonElement>('ldAbBtn');
+      const txt = $<HTMLElement>('ldAbText');
+      const led = $<HTMLElement>('ldAbLed');
+      const isNorm = state.auditionMode === 'norm';
+      if (btn) {
+        btn.setAttribute('aria-pressed', isNorm ? 'true' : 'false');
+        btn.classList.toggle('active-preset', isNorm);
+      }
+      if (txt) txt.textContent = isNorm ? c.abNorm : c.abRaw;
+      if (led) {
+        led.classList.toggle('on-amber', isNorm);
+      }
+      updateAuditionGainLive();
+      const ev = evaluateCurrent();
+      const { appliedDb } = computeAuditionGainLinear();
+      if (isNorm) {
+        const oneWayNote = ev.gainDeltaDb > 0 && !ev.platform.turnsUpQuiet ? c.abOneWayNote : '';
+        setStatusMessage(
+          `A/B ${c.abNorm}: ${appliedDb >= 0 ? '+' : ''}${appliedDb.toFixed(1)} dB · ${ev.platform.shortName}${oneWayNote}`
+        );
+      } else {
+        setStatusMessage(`A/B ${c.abRaw}: 0.0 dB · ${c.abRawMsg}`);
+      }
+      markLivePreviewOnce(`ab:${state.auditionMode}`);
+      trackEvent('tool_interact', `ab_toggle:${state.auditionMode}`);
+    }
+
+    function bindDraggableKnob(
+      knobId: string,
+      sliderId: string,
+      min: number,
+      max: number,
+      step: number,
+      onUpdate: (val: number) => void,
+      getDefault: () => number
+    ): void {
+      const knob = $<HTMLElement>(knobId);
+      const slider = $<HTMLInputElement>(sliderId);
+      if (!knob || !slider) return;
+
+      let dragging = false;
+      let startY = 0;
+      let startVal = 0;
+
+      const clampStep = (v: number) => {
+        const clamped = Math.max(min, Math.min(max, v));
+        const snapped = Math.round((clamped - min) / step) * step + min;
+        return Number(snapped.toFixed(step < 0.5 ? 1 : 1));
+      };
+
+      const commitVal = (nextVal: number) => {
+        const v = clampStep(nextVal);
+        slider.value = String(v);
+        onUpdate(v);
+      };
+
+      knob.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        startY = e.clientY;
+        startVal = Number(slider.value);
+        try { knob.setPointerCapture(e.pointerId); } catch {}
+        playHardwareClick(true);
+      });
+
+      knob.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const deltaPx = startY - e.clientY;
+        const sensitivity = (max - min) / 140;
+        commitVal(startVal + deltaPx * sensitivity);
+      });
+
+      const endDrag = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        try { knob.releasePointerCapture(e.pointerId); } catch {}
+      };
+      knob.addEventListener('pointerup', endDrag);
+      knob.addEventListener('pointercancel', endDrag);
+
+      knob.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const dir = e.deltaY < 0 ? 1 : -1;
+          commitVal(Number(slider.value) + dir * step);
+        },
+        { passive: false }
+      );
+
+      knob.addEventListener('dblclick', () => {
+        playHardwareClick(false);
+        commitVal(getDefault());
+      });
+
+      knob.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          commitVal(Number(slider.value) + step);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          commitVal(Number(slider.value) - step);
+        }
+      });
+    }
+
+    async function handleAudioFile(file: File): Promise<void> {
+      stopAudition();
+      const dropTitle = $<HTMLElement>('ldDropTitle');
+      if (dropTitle) dropTitle.textContent = c.decoding;
+      try {
+        const arrBuf = await file.arrayBuffer();
+        const ctx = getOrCreateAudioContext();
+        if (!ctx) throw new Error('WebAudio unavailable');
+        const audioBuf = await ctx.decodeAudioData(arrBuf.slice(0));
+        const chs: Float32Array[] = [];
+        for (let i = 0; i < audioBuf.numberOfChannels; i++) {
+          chs.push(new Float32Array(audioBuf.getChannelData(i)));
+        }
+        state.channels = chs;
+        state.sampleRate = audioBuf.sampleRate;
+        state.activeClipId = 'custom';
+        state.metrics = measureAudioLoudness(chs, audioBuf.sampleRate, file.name);
+
+        root?.querySelectorAll<HTMLButtonElement>('[data-synth-clip]').forEach((btn) => {
+          btn.classList.remove('active-preset');
+          btn.setAttribute('aria-pressed', 'false');
+        });
+
+        if (dropTitle) dropTitle.textContent = file.name;
+        markLivePreviewOnce('local_file_measure');
+        trackEvent('tool_complete', `file:${state.platformId}`);
+        renderTelemetry();
+        scheduleGoldenToast();
+      } catch {
+        if (dropTitle) dropTitle.textContent = c.dropLabel;
+        setStatusMessage(c.decodeError);
+      }
+    }
+
+    function scheduleGoldenToast(): void {
+      if (state.unlocked || state.toastShown) return;
+      state.toastShown = true;
+      try { sessionStorage.setItem('_ld_toast_shown', '1'); } catch {}
+      window.clearTimeout(state.toastTimer);
+      state.toastTimer = window.setTimeout(() => {
+        const toast = $<HTMLElement>('ldProToast');
+        const txt = $<HTMLElement>('ldProToastText');
+        if (!toast || !txt || state.unlocked) return;
+        const ev = evaluateCurrent();
+        const trim = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)} dB`;
+        if (state.lang === 'de') {
+          txt.textContent = `${ev.platform.shortName}-fertige ${state.wavBitDepth}-Bit WAV (${state.targetLufs.toFixed(1)} LUFS, ${trim}) + Prüfbericht PDF exportieren ($29 einmalig).`;
+        } else if (state.lang === 'ja') {
+          txt.textContent = `${ev.platform.shortName}基準 (${state.targetLufs.toFixed(1)} LUFS / ${trim}) の${state.wavBitDepth}-bit正規化WAVと適合証明書PDFを書き出し ($29買い切り)。`;
+        } else {
+          txt.textContent = `Export ${ev.platform.shortName}-ready ${state.wavBitDepth}-bit ${state.targetLufs.toFixed(1)} LUFS WAV (${trim} trim) + 10-Platform PDF ($29 once).`;
+        }
+        toast.classList.remove('hidden');
+      }, 3000);
+    }
+
+    function buildMeterCardCanvas(isPin: boolean): HTMLCanvasElement {
+      const m = state.metrics!;
+      const ev = evaluateCurrent();
+      const canvas = document.createElement('canvas');
+      canvas.width = isPin ? 1000 : 1280;
+      canvas.height = isPin ? 1500 : 720;
+      const ctx = canvas.getContext('2d')!;
+
+      const statusLabel =
+        ev.status === 'PASS'
+          ? c.statusPass
+          : ev.status === 'CLIP_RISK'
+            ? c.statusClip
+            : ev.status === 'ATTENUATED'
+              ? c.statusAtten
+              : c.statusQuiet;
+
+      ctx.fillStyle = '#CEC9BF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const pad = isPin ? 54 : 48;
+      const cw = canvas.width - pad * 2;
+      const ch = canvas.height - pad * 2;
+      ctx.fillStyle = '#E6E5E0';
+      ctx.fillRect(pad, pad, cw, ch);
+      ctx.strokeStyle = '#B7B5AD';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(pad, pad, cw, ch);
+
+      ctx.fillStyle = '#FF5500';
+      ctx.beginPath();
+      ctx.arc(pad + 44, pad + 52, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      const monoFont =
+        state.lang === 'ja'
+          ? '"IBM Plex Mono", "Hiragino Sans", "Noto Sans JP", monospace'
+          : '"IBM Plex Mono", monospace';
+
+      ctx.fillStyle = '#252729';
+      ctx.font = `700 30px ${monoFont}`;
+      ctx.fillText('LUFSDECK // LD-01', pad + 68, pad + 62);
+      ctx.fillStyle = '#6C6F73';
+      ctx.font = `600 18px ${monoFont}`;
+      ctx.fillText(c.pngReportSub, pad + 68, pad + 92);
+
+      const ox = pad + 40;
+      const oy = pad + 124;
+      const ow = cw - 80;
+      const oh = isPin ? 520 : 390;
+      ctx.fillStyle = '#0E1113';
+      ctx.fillRect(ox, oy, ow, oh);
+      ctx.strokeStyle = '#262B30';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(ox, oy, ow, oh);
+
+      ctx.fillStyle = '#8CA0A8';
+      ctx.font = `600 20px ${monoFont}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(m.trackName.slice(0, 34), ox + 32, oy + 46);
+
+      const statusCol = ev.status === 'PASS' ? '#20E67F' : ev.status === 'CLIP_RISK' ? '#EF4444' : '#FF9F1C';
+      ctx.fillStyle = statusCol;
+      ctx.font = `700 24px ${monoFont}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(statusLabel, ox + ow - 32, oy + 48);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = statusCol;
+      ctx.font = `700 84px ${monoFont}`;
+      ctx.fillText(`${m.integratedLufs.toFixed(1)} LUFS`, ox + 32, oy + 158);
+
+      ctx.fillStyle = '#E7F2F5';
+      ctx.font = `600 25px ${monoFont}`;
+      ctx.fillText(`${c.pngTruePeak}: ${m.truePeakDbtp.toFixed(2)} dBTP`, ox + 32, oy + 224);
+      ctx.fillText(`${c.pngLra}: ${m.lraLu.toFixed(1)} LU  |  RMS: ${m.rmsDbfs.toFixed(1)} dB`, ox + 32, oy + 266);
+      ctx.fillStyle = '#FF9F1C';
+      ctx.fillText(
+        `${c.pngTarget}: ${ev.platform.shortName} (${state.targetLufs.toFixed(1)} LUFS)  |  ${c.pngTrim}: ${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)} dB`,
+        ox + 32,
+        oy + 318
+      );
+
+      const barY = oy + (isPin ? 380 : 344);
+      const segs = 36;
+      const bw = (ow - 64) / segs;
+      const lufsNorm = Math.max(0, Math.min(1, (m.integratedLufs - -36) / 32));
+      for (let i = 0; i < segs; i++) {
+        const frac = (i + 0.5) / segs;
+        ctx.fillStyle = frac <= lufsNorm ? (frac > 0.78 ? '#FF9F1C' : '#20E67F') : '#1D2429';
+        ctx.fillRect(ox + 32 + i * bw, barY, bw - 4, 24);
+      }
+
+      if (isPin) {
+        const ty = oy + oh + 54;
+        ctx.fillStyle = '#252729';
+        ctx.font = `700 25px ${monoFont}`;
+        ctx.fillText(c.pngPinHeading, ox, ty);
+
+        const quickRows =
+          state.lang === 'de'
+            ? [
+                ['Spotify / YouTube / TikTok', '-14.0 LUFS', '-1.0 dBTP'],
+                ['Apple Podcasts / Apple Music', '-16.0 LUFS', '-1.0 dBTP'],
+                ['Audible / ACX Hörbuch', '-20.0 LUFS', '-3.0 dBTP'],
+                ['EBU R128 (ARD / ZDF / EU-TV)', '-23.0 LUFS', '-1.0 dBTP'],
+                ['ATSC A/85 (US-TV) / ARIB', '-24.0 LKFS', '-2.0 / -1.0'],
+                ['Netflix Streaming-Kino', '-27.0 LKFS', '-2.0 dBTP'],
+              ]
+            : state.lang === 'ja'
+              ? [
+                  ['Spotify / YouTube / TikTok', '-14.0 LUFS', '-1.0 dBTP'],
+                  ['Apple Podcasts / Apple Music', '-16.0 LUFS', '-1.0 dBTP'],
+                  ['Audible / ACX オーディオブック', '-20.0 LUFS', '-3.0 dBTP'],
+                  ['EBU R128 (欧州テレビ放送)', '-23.0 LUFS', '-1.0 dBTP'],
+                  ['ATSC A/85 / ARIB TR-B32 放送', '-24.0 LKFS', '-2.0 / -1.0'],
+                  ['Netflix 映像配信シネマ', '-27.0 LKFS', '-2.0 dBTP'],
+                ]
+              : [
+                  ['Spotify / YouTube / TikTok', '-14.0 LUFS', '-1.0 dBTP'],
+                  ['Apple Podcasts / Apple Music', '-16.0 LUFS', '-1.0 dBTP'],
+                  ['Audible / ACX', '-20.0 LUFS', '-3.0 dBTP'],
+                  ['EBU R128 (EU TV)', '-23.0 LUFS', '-1.0 dBTP'],
+                  ['ATSC A/85 (-2.0) / ARIB (-1.0 dBTP)', '-24.0 LKFS', '-2.0 / -1.0'],
+                  ['Netflix Cinema', '-27.0 LKFS', '-2.0 dBTP'],
+                ];
+        quickRows.forEach((row, idx) => {
+          const ry = ty + 48 + idx * 66;
+          ctx.fillStyle = idx % 2 === 0 ? '#F3F2EE' : '#E0DFD9';
+          ctx.fillRect(ox, ry - 34, ow, 52);
+          ctx.fillStyle = '#252729';
+          ctx.font = `700 20px ${monoFont}`;
+          ctx.fillText(row[0], ox + 18, ry);
+          ctx.fillStyle = '#FF5500';
+          ctx.fillText(row[1], ox + 515, ry);
+          ctx.fillStyle = '#43474D';
+          ctx.textAlign = 'right';
+          ctx.fillText(row[2], ox + ow - 18, ry);
+          ctx.textAlign = 'left';
+        });
+      }
+
+      ctx.fillStyle = '#252729';
+      ctx.font = `700 21px ${monoFont}`;
+      ctx.fillText(c.pngFooter, pad + 40, pad + ch - 34);
+
+      return canvas;
+    }
+
+    function triggerDownloadBlob(blob: Blob, filename: string): void {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function downloadMeterCard(isPin: boolean): void {
+      if (!state.metrics) return;
+      playHardwareClick(false);
+      const canvas = buildMeterCardCanvas(isPin);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const suffix = isPin ? '9x15-pin' : '16x9-meter';
+        triggerDownloadBlob(blob, `lufsdeck-${state.platformId}-${suffix}.png`);
+        setStatusMessage(isPin ? c.savedPin : c.savedPng);
+        trackEvent('preview_download', `${suffix}:${state.platformId}`);
+        scheduleGoldenToast();
+      }, 'image/png');
+    }
+
+    function openProModal(trigger: string): void {
+      const modal = $<HTMLElement>('ldProModal');
+      const titleEl = $<HTMLElement>('ldProModalTitle');
+      const specTarget = $<HTMLElement>('ldModalSpecTarget');
+      const specGain = $<HTMLElement>('ldModalSpecGain');
+      if (!modal) return;
+      const ev = evaluateCurrent();
+      const trimStr = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)} dB`;
+
+      if (titleEl) {
+        if (state.lang === 'de') {
+          titleEl.textContent = `Normalisierte ${ev.platform.shortName}-Master (${state.wavBitDepth}-Bit, ${trimStr}) - ${boot.priceDisplay}`;
+        } else if (state.lang === 'ja') {
+          titleEl.textContent = `${ev.platform.shortName}正規化マスター (${state.wavBitDepth}-bit / ${trimStr}) - ${boot.priceDisplay}`;
+        } else {
+          titleEl.textContent = `Export ${state.wavBitDepth}-Bit ${ev.platform.shortName} Master (${trimStr} Trim) - ${boot.priceDisplay}`;
+        }
+      }
+      if (specTarget) {
+        specTarget.textContent = `${ev.platform.shortName} · ${state.targetLufs.toFixed(1)} LUFS`;
+      }
+      if (specGain) {
+        specGain.textContent = `${c.modalTrimLabel}: ${trimStr} · ${c.modalCeilLabel}: ${state.ceilingDbtp.toFixed(1)} dBTP`;
+      }
+
+      modal.classList.remove('hidden');
+      trackEvent('upgrade_modal_shown', `${trigger}:${state.platformId}`);
+    }
+
+    function closeProModal(): void {
+      $<HTMLElement>('ldProModal')?.classList.add('hidden');
+    }
+
+    function refreshProUi(): void {
+      const btnText = $<HTMLElement>('ldProStatusText');
+      const wavLed = $<HTMLElement>('ldWavLed');
+      if (btnText) btnText.textContent = state.unlocked ? c.unlockedBadge : c.proBadge;
+      if (wavLed) {
+        wavLed.classList.remove('on-amber', 'on-green');
+        wavLed.classList.add(state.unlocked ? 'on-green' : 'on-amber');
+      }
+    }
+
+    function getSafeFilenameSlug(trackName: string, maxLen = 32): string {
+      if (state.activeClipId !== 'custom') {
+        return state.activeClipId;
+      }
+      const ascii = String(trackName || '')
+        .replace(/\.[a-zA-Z0-9]{2,5}$/, '')
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/Ä/g, 'Ae')
+        .replace(/Ö/g, 'Oe')
+        .replace(/Ü/g, 'Ue')
+        .replace(/ß/g, 'ss')
+        .replace(/\([^)]*\)/g, '')
+        .toLowerCase();
+      const slug = ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, maxLen);
+      const letters = (slug.match(/[a-z]/g) || []).length;
+      return slug.length >= 3 && letters >= 2 ? slug : 'audio-master';
+    }
+
+    function exportNormalizedWavAction(): void {
+      playHardwareClick(false);
+      if (!state.unlocked) {
+        openProModal('wav_export');
+        return;
+      }
+      if (!state.metrics || state.channels.length === 0) return;
+      const wavBytes = encodeNormalizedWav(
+        state.channels,
+        state.sampleRate,
+        state.metrics.integratedLufs,
+        state.targetLufs,
+        state.ceilingDbtp,
+        state.wavBitDepth
+      );
+      const safeName = getSafeFilenameSlug(state.metrics.trackName, 32);
+      triggerDownloadBlob(
+        new Blob([wavBytes], { type: 'audio/wav' }),
+        `${safeName}-${state.platformId}-${Math.abs(state.targetLufs).toFixed(0)}lufs-${state.wavBitDepth}bit.wav`
+      );
+      setStatusMessage(state.wavBitDepth === 24 ? c.savedWav24 : c.savedWav16);
+      trackEvent('print_download', `wav_${state.wavBitDepth}b:${state.platformId}`);
+    }
+
+    function exportCompliancePdfAction(): void {
+      playHardwareClick(false);
+      if (!state.unlocked) {
+        openProModal('pdf_certificate');
+        return;
+      }
+      if (!state.metrics) return;
+      const ev = evaluateCurrent();
+      const pdfBytes = buildCompliancePdf({
+        metrics: state.metrics,
+        platformName: ev.platform.canonicalName || ev.platform.name,
+        platformId: ev.platform.id,
+        targetLufs: state.targetLufs,
+        toleranceLu: ev.platform.toleranceLu,
+        maxTruePeakDb: state.ceilingDbtp,
+        recommendedGainDb: ev.gainDeltaDb,
+        verdict: ev.status,
+      });
+      const safeName = getSafeFilenameSlug(state.metrics.trackName, 32);
+      triggerDownloadBlob(
+        new Blob([pdfBytes], { type: 'application/pdf' }),
+        `${safeName}-10platform-lufs-certificate.pdf`
+      );
+      setStatusMessage(c.savedPdf);
+      trackEvent('print_download', `pdf:${state.platformId}`);
+    }
+
+    // Event bindings
+    root.querySelectorAll<HTMLButtonElement>('[data-synth-clip]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.synthClip as SyntheticClipSpec['id'];
+        if (id) loadSyntheticClip(id, false);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-platform-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.platformId) applyPlatformTarget(btn.dataset.platformId, false);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-bit-depth]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playHardwareClick(true);
+        const depth = Number(btn.dataset.bitDepth) === 24 ? 24 : 16;
+        state.wavBitDepth = depth;
+        root.querySelectorAll<HTMLButtonElement>('[data-bit-depth]').forEach((b) => {
+          const active = Number(b.dataset.bitDepth) === depth;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.className = active
+            ? 'rounded px-1.5 py-1 font-mono text-[9.5px] font-bold cursor-pointer transition-colors bg-[#252729] text-[#F4F3EE]'
+            : 'rounded px-1.5 py-1 font-mono text-[9.5px] font-bold cursor-pointer transition-colors text-[#5C5F63] hover:text-[#252729]';
+        });
+        setStatusMessage(`${c.wavDepthPrefix}: ${depth}-bit ${c.wavDepthSuffix}`);
+        updateCustomFixNudge();
+        trackEvent('tool_interact', `wav_depth:${depth}b`);
+      });
+    });
+
+    const targetSlider = $<HTMLInputElement>('ldTargetSlider');
+    const ceilingSlider = $<HTMLInputElement>('ldCeilingSlider');
+
+    targetSlider?.addEventListener('input', () => {
+      state.targetLufs = Number(targetSlider.value);
+      markLivePreviewOnce('slider_target');
+      updateAuditionGainLive();
+      renderTelemetry();
+      renderSharedBanner();
+    });
+    ceilingSlider?.addEventListener('input', () => {
+      state.ceilingDbtp = Number(ceilingSlider.value);
+      markLivePreviewOnce('slider_ceiling');
+      renderTelemetry();
+      renderSharedBanner();
+    });
+
+    bindDraggableKnob(
+      'ldKnobTarget',
+      'ldTargetSlider',
+      -28,
+      -8,
+      0.5,
+      (val) => {
+        state.targetLufs = val;
+        markLivePreviewOnce('knob_target');
+        updateAuditionGainLive();
+        renderTelemetry();
+        renderSharedBanner();
+      },
+      () => getActivePlatform().targetLufs
+    );
+
+    bindDraggableKnob(
+      'ldKnobCeiling',
+      'ldCeilingSlider',
+      -3.5,
+      -0.5,
+      0.1,
+      (val) => {
+        state.ceilingDbtp = val;
+        markLivePreviewOnce('knob_ceiling');
+        renderTelemetry();
+        renderSharedBanner();
+      },
+      () => getActivePlatform().maxTruePeakDb
+    );
+
+    const fileInput = $<HTMLInputElement>('ldAudioFileInput');
+    fileInput?.addEventListener('change', () => {
+      const f = fileInput.files?.[0];
+      if (f) handleAudioFile(f);
+    });
+
+    const dropZone = $<HTMLElement>('ldDropZone');
+    dropZone?.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = '#FF5500';
+    });
+    dropZone?.addEventListener('dragleave', () => {
+      dropZone.style.borderColor = '#ABA9A0';
+    });
+    dropZone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = '#ABA9A0';
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleAudioFile(f);
+    });
+
+    $<HTMLButtonElement>('ldAuditionBtn')?.addEventListener('click', toggleAudition);
+    $<HTMLButtonElement>('ldAbBtn')?.addEventListener('click', toggleAbMode);
+    $<HTMLButtonElement>('ldProStatusBtn')?.addEventListener('click', () => openProModal('topbar_pro'));
+    $<HTMLButtonElement>('ldBtnFreePng')?.addEventListener('click', () => downloadMeterCard(false));
+    $<HTMLButtonElement>('ldBtnFreePin')?.addEventListener('click', () => downloadMeterCard(true));
+    $<HTMLButtonElement>('ldBtnExportWav')?.addEventListener('click', exportNormalizedWavAction);
+    $<HTMLButtonElement>('ldCustomFixNudge')?.addEventListener('click', exportNormalizedWavAction);
+    $<HTMLButtonElement>('ldBtnExportPdf')?.addEventListener('click', exportCompliancePdfAction);
+    $<HTMLButtonElement>('ldSharedDismiss')?.addEventListener('click', () => {
+      sharedParams = null;
+      $<HTMLElement>('ldSharedBanner')?.classList.add('hidden');
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.delete('lufs');
+        u.searchParams.delete('tp');
+        u.searchParams.delete('lra');
+        history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+      } catch {}
+    });
+
+    function getLocaleBaseUrl(): string {
+      const path = state.lang === 'de' ? '/de/' : state.lang === 'ja' ? '/ja/' : '/';
+      return `${boot.siteUrl}${path}`;
+    }
+
+    function localizedStatusLabel(status: 'PASS' | 'CLIP_RISK' | 'ATTENUATED' | 'TOO_QUIET'): string {
+      return status === 'PASS'
+        ? c.statusPass
+        : status === 'CLIP_RISK'
+          ? c.statusClip
+          : status === 'ATTENUATED'
+            ? c.statusAtten
+            : c.statusQuiet;
+    }
+
+    function buildStatefulReportUrl(): string {
+      const ev = evaluateCurrent();
+      const m = state.metrics!;
+      return `${getLocaleBaseUrl()}?platform=${encodeURIComponent(ev.platform.slug)}&lufs=${encodeURIComponent(m.integratedLufs.toFixed(1))}&tp=${encodeURIComponent(m.truePeakDbtp.toFixed(1))}&lra=${encodeURIComponent(m.lraLu.toFixed(1))}&r=share#lufs-deck`;
+    }
+
+    $<HTMLButtonElement>('ldBtnCopyJson')?.addEventListener('click', async () => {
+      if (!state.metrics) return;
+      playHardwareClick(true);
+      const ev = evaluateCurrent();
+      const payload = {
+        tool: `LUFSDeck (${getLocaleBaseUrl()})`,
+        standard: 'ITU-R BS.1770-4',
+        track: state.metrics.trackName,
+        sampleRateHz: state.metrics.sampleRate,
+        channels: state.metrics.channels,
+        durationSec: state.metrics.durationSec,
+        integratedLufs: state.metrics.integratedLufs,
+        truePeakDbtp: state.metrics.truePeakDbtp,
+        shortTermMaxLufs: state.metrics.shortTermMaxLufs,
+        momentaryMaxLufs: state.metrics.momentaryMaxLufs,
+        lraLu: state.metrics.lraLu,
+        rmsDbfs: state.metrics.rmsDbfs,
+        noiseFloorDbfs: state.metrics.noiseFloorDbfs,
+        targetPlatform: ev.platform.name,
+        targetLufs: state.targetLufs,
+        ceilingDbtp: state.ceilingDbtp,
+        recommendedGainDb: ev.gainDeltaDb,
+        verdict: ev.status,
+      };
+      const ok = await safeCopyText(JSON.stringify(payload, null, 2));
+      if (ok) {
+        setStatusMessage(c.copiedJson);
+        trackEvent('preview_download', `copy_json:${state.platformId}`);
+        scheduleGoldenToast();
+      }
+    });
+
+    $<HTMLButtonElement>('ldBtnCopyMd')?.addEventListener('click', async () => {
+      if (!state.metrics) return;
+      playHardwareClick(true);
+      const m = state.metrics;
+      const activePlat = getActivePlatform();
+      const baseFeatured = ['spotify', 'youtube', 'apple_podcasts', 'ebu_r128', 'atsc_a85'];
+      const orderedIds = baseFeatured.includes(activePlat.id)
+        ? baseFeatured
+        : [activePlat.id, ...baseFeatured];
+      const rows = orderedIds
+        .map((id) => boot.platforms.find((p) => p.id === id))
+        .filter((p): p is PlatformInfo => Boolean(p))
+        .map((p) => {
+          const ev = evaluateForPlatform(p);
+          const trim = `${ev.gainDeltaDb >= 0 ? '+' : ''}${ev.gainDeltaDb.toFixed(1)} dB`;
+          const shift =
+            ev.gainDeltaDb > 0 && !p.turnsUpQuiet
+              ? c.mdNoBoost
+              : `${ev.playbackShiftDb >= 0 ? '+' : ''}${ev.playbackShiftDb.toFixed(1)} dB`;
+          return `| ${p.shortName} | ${p.targetLufs.toFixed(1)} LUFS / ${p.maxTruePeakDb.toFixed(1)} dBTP | ${trim} | ${shift} | **${localizedStatusLabel(ev.status)}** |`;
+        });
+      const acxExtra =
+        activePlat.id === 'acx'
+          ? [
+              '',
+              `**ACX QC:** RMS \`${m.rmsDbfs.toFixed(1)} dB\` (-23..-18) · ${c.acxPeakLabel} \`${m.truePeakDbtp.toFixed(1)} dBTP\` (<= -3.0) · ${c.acxFloorLabel} \`${m.noiseFloorDbfs.toFixed(1)} dBFS\` (<= -60)`,
+            ]
+          : [];
+      const liveUrl = buildStatefulReportUrl();
+      const md = [
+        `**${m.trackName}** · ${c.integrated}: \`${m.integratedLufs.toFixed(1)} LUFS\` · ${c.truePeak}: \`${m.truePeakDbtp > 0 ? '+' : ''}${m.truePeakDbtp.toFixed(2)} dBTP\` · ${c.lra}: \`${m.lraLu.toFixed(1)} LU\` · ${c.rmsLabel}: \`${m.rmsDbfs.toFixed(1)} dB\``,
+        ...acxExtra,
+        '',
+        `| ${c.mdColPlatform} | ${c.mdColSpec} | ${c.mdColTrim} | ${c.mdColShift} | ${c.mdColVerdict} |`,
+        '| --- | --- | --- | --- | --- |',
+        ...rows,
+        '',
+        `${c.mdMeasuredVia} [${c.mdInspectLabel}](${liveUrl})`,
+      ].join('\n');
+      const ok = await safeCopyText(md);
+      if (ok) {
+        setStatusMessage(c.copiedMd);
+        trackEvent('preview_download', `copy_markdown:${state.platformId}`);
+        scheduleGoldenToast();
+      }
+    });
+
+    $<HTMLButtonElement>('ldBtnCopyFfmpeg')?.addEventListener('click', async () => {
+      if (!state.metrics) return;
+      playHardwareClick(true);
+      const m = state.metrics;
+      const p = getActivePlatform();
+      const isAcx = p.id === 'acx';
+      const tpLimit = isAcx ? Math.min(state.ceilingDbtp, -3.2) : state.ceilingDbtp;
+      const lraTarget = p.id === 'netflix' ? 14 : p.id === 'ebu_r128' || p.id === 'atsc_a85' ? 11 : isAcx ? 5 : 7;
+      const safeOut = getSafeFilenameSlug(m.trackName, 28);
+      const measuredThresh = (m.integratedLufs - 10.0).toFixed(1);
+      const outCodec = isAcx
+        ? `-ar 44100 -ac 1 -c:a libmp3lame -b:a 192k ${safeOut}-acx-192k.mp3`
+        : `-ar 48000 -c:a pcm_s${state.wavBitDepth}le ${safeOut}-${p.slug}-${state.wavBitDepth}bit.wav`;
+      const cmd = [
+        `# Pass 1: Verify exact measured_thresh & offset for ${p.shortName}`,
+        `ffmpeg -i input.wav -af "loudnorm=I=${state.targetLufs.toFixed(1)}:TP=${tpLimit.toFixed(1)}:LRA=${lraTarget}:print_format=json" -f null -`,
+        '',
+        `# Pass 2: Linear normalize (${m.integratedLufs.toFixed(1)} -> ${state.targetLufs.toFixed(1)} LUFS, ${tpLimit.toFixed(1)} dBTP)`,
+        `ffmpeg -i input.wav -af "loudnorm=I=${state.targetLufs.toFixed(1)}:TP=${tpLimit.toFixed(1)}:LRA=${lraTarget}:measured_I=${m.integratedLufs.toFixed(2)}:measured_TP=${m.truePeakDbtp.toFixed(2)}:measured_LRA=${Math.max(1.0, m.lraLu).toFixed(1)}:measured_thresh=${measuredThresh}:offset=0.0:linear=true" ${outCodec}`,
+      ].join('\n');
+      const ok = await safeCopyText(cmd);
+      if (ok) {
+        setStatusMessage(c.copiedFfmpeg);
+        trackEvent('preview_download', `copy_ffmpeg:${state.platformId}`);
+        scheduleGoldenToast();
+      }
+    });
+
+    $<HTMLButtonElement>('ldBtnCopyEmbed')?.addEventListener('click', async () => {
+      playHardwareClick(true);
+      const p = getActivePlatform();
+      const embedUrl = `${getLocaleBaseUrl()}?embed=1&platform=${encodeURIComponent(p.slug)}`;
+      const snippet = `<iframe src="${embedUrl}" width="100%" height="580" style="border:0;border-radius:16px;" loading="lazy" title="LUFSDeck Browser LUFS Loudness Meter"></iframe>`;
+      const ok = await safeCopyText(snippet);
+      if (ok) {
+        setStatusMessage(c.copiedEmbed);
+        trackEvent('tool_interact', `copy_embed:${state.platformId}`);
+      }
+    });
+
+    $<HTMLButtonElement>('ldBtnShare')?.addEventListener('click', async () => {
+      if (!state.metrics) return;
+      playHardwareClick(true);
+      const ev = evaluateCurrent();
+      const m = state.metrics;
+      const shareUrl = buildStatefulReportUrl();
+      const humanStatus = localizedStatusLabel(ev.status);
+      const summary = `${m.trackName}: ${m.integratedLufs.toFixed(1)} LUFS · ${m.truePeakDbtp.toFixed(1)} dBTP (${ev.platform.shortName} ${humanStatus}) ${shareUrl}`;
+      const isCoarseMobile =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches;
+      if (isCoarseMobile && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: 'LUFSDeck Loudness Report', text: summary, url: shareUrl });
+          setStatusMessage(c.sharedOk);
+          trackEvent('tool_interact', `share_mobile:${state.platformId}`);
+          return;
+        } catch {}
+      }
+      const ok = await safeCopyText(shareUrl);
+      if (ok) {
+        setStatusMessage(c.sharedOk);
+        const btn = $<HTMLButtonElement>('ldBtnShare');
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = state.lang === 'de' ? 'Kopiert!' : state.lang === 'ja' ? 'コピー済' : 'Copied!';
+          window.setTimeout(() => {
+            if (btn) btn.textContent = prev;
+          }, 1800);
+        }
+        trackEvent('tool_interact', `share_stateful:${state.platformId}`);
+      }
+    });
+
+    // Toast controls
+    $<HTMLButtonElement>('ldProToastClose')?.addEventListener('click', () => {
+      $<HTMLElement>('ldProToast')?.classList.add('hidden');
+    });
+    $<HTMLButtonElement>('ldProToastCta')?.addEventListener('click', () => {
+      $<HTMLElement>('ldProToast')?.classList.add('hidden');
+      openProModal('golden_toast');
+    });
+
+    // Modal controls
+    $<HTMLButtonElement>('ldProModalClose')?.addEventListener('click', closeProModal);
+    $<HTMLButtonElement>('ldModalFreePngBtn')?.addEventListener('click', () => {
+      closeProModal();
+      downloadMeterCard(false);
+    });
+    const proModal = $<HTMLElement>('ldProModal');
+    proModal?.addEventListener('click', (e) => {
+      if (e.target === proModal) closeProModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeProModal();
+    });
+
+    // Wire live checkout link via @mf/core/client/checkout
+    const checkoutAnchor = $<HTMLAnchorElement>('ldProCheckoutLink');
+    const checkoutUnconf = $<HTMLElement>('ldProCheckoutUnconf');
+    wireCheckoutLink(checkoutAnchor, {
+      unconfiguredEl: checkoutUnconf,
+      fallbackUrl: 'https://lufsdeck.com/pricing/',
+      getMeta: () => `lufsdeck_pro:${state.platformId}:${state.targetLufs}:${state.wavBitDepth}b`,
+    });
+
+    // Inline Unlock Form + #unlock=CODE auto-redemption
+    const unlockForm = $<HTMLFormElement>('ldUnlockForm');
+    const unlockInput = $<HTMLInputElement>('ldUnlockInput');
+    const unlockMsg = $<HTMLElement>('ldUnlockMsg');
+
+    async function handleUnlock(raw: string, silentIfEmpty = false): Promise<void> {
+      if (!raw.trim() && silentIfEmpty) return;
+      const res = await verifyUnlockCode(raw);
+      if (res.ok && res.unlocked) {
+        state.unlocked = true;
+        refreshProUi();
+        trackEvent('unlock_success', `deck:${state.platformId}`);
+        if (unlockMsg) {
+          unlockMsg.textContent = c.modalUnlockOk;
+          unlockMsg.style.color = '#059669';
+          unlockMsg.classList.remove('hidden');
+        }
+        setStatusMessage(c.modalUnlockOk);
+        window.setTimeout(closeProModal, 900);
+      } else if (unlockMsg) {
+        unlockMsg.textContent = res.error || c.modalUnlockErr;
+        unlockMsg.style.color = '#DC2626';
+        unlockMsg.classList.remove('hidden');
+      }
+    }
+
+    unlockForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleUnlock(unlockInput?.value || '');
+    });
+
+    const hashCode = consumeHashUnlockCode();
+    if (hashCode) {
+      handleUnlock(hashCode, true);
+    }
+
+    // Boot: load configured initial clip immediately so OLED is alive on first paint
+    refreshProUi();
+    applyPlatformTarget(state.platformId, true);
+    loadSyntheticClip(state.activeClipId === 'custom' ? 'pop-master' : state.activeClipId, true);
+    renderSharedBanner();
+
+    window.addEventListener('resize', () => {
+      drawOledCanvas(state.playingSource ? 0 : -1);
+    });
+  }
+</script>

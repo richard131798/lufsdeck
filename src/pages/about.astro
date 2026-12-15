@@ -1,0 +1,154 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { PLATFORM_TARGETS, COMPARISONS, STANDARD_GUIDES } from '../data/audio';
+
+const title = 'About LUFSDeck: Local ITU-1770 Loudness Engineering';
+const description =
+  'LUFSDeck (lufsdeck.com) is an independent browser-local ITU-R BS.1770-4 loudness meter and WAV mastering deck built for zero-upload studio privacy.';
+const canonical = `${SITE.url}/about/`;
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: canonical,
+  description,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About', item: canonical },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="about"
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">About</span>
+    </nav>
+
+    <header class="space-y-4 pb-6" style="border-bottom: 1px solid var(--border, #C5C3BC);" data-track-sec="about_hero">
+      <span
+        class="inline-block font-mono text-[10px] font-bold uppercase tracking-[0.14em] px-2.5 py-1 rounded"
+        style="background: #121518; color: #20E67F;"
+      >
+        Independent Audio DSP Utility · Est. 2026
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]" style="color: var(--ink, #252729);">
+        About {SITE.name}
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed" style="color: var(--muted, #575A5E);">
+        {SITE.name} (<strong style="color: var(--ink, #252729);">{SITE.domain}</strong>) is a browser-local ITU-R BS.1770-4 loudness meter, 4x True Peak (dBTP) analyzer, and normalized WAV mastering deck engineered for podcasters, independent musicians, video editors, and broadcast post-houses.
+      </p>
+    </header>
+
+    <section
+      class="p-6 sm:p-7 rounded-xl space-y-4"
+      style="background: #121518; border: 1px solid #272B30; border-left: 4px solid var(--accent, #FF5500); color: #F3F2EE;"
+      data-track-sec="about_privacy_architecture"
+    >
+      <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em]" style="color: #20E67F;">
+        Zero-Upload Browser RAM Architecture
+      </div>
+      <h2 class="text-2xl font-bold text-white">
+        Your Audio Never Leaves Your Device
+      </h2>
+      <p class="text-sm leading-relaxed" style="color: #D4D6DA;">
+        Unreleased album masters, client podcast episodes under NDA, and pre-air television commercials should never sit in third-party cloud queues. Every DSP stage in {SITE.name} (two-stage K-weighting biquad filtering, 400ms overlapping gated integration, 4x oversampled True Peak reconstruction, brickwall limiting, and PCM WAV encoding) executes 100% locally inside your browser WebAudio engine. Zero audio files are transmitted to remote servers.
+      </p>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6" data-track-sec="about_methodology">
+      <div class="p-6 rounded-xl space-y-3" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+          01 · Measurement Standards
+        </span>
+        <h2 class="text-xl font-bold" style="color: var(--ink, #252729);">
+          Canonical Broadcast &amp; Streaming Specs
+        </h2>
+        <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+          All {PLATFORM_TARGETS.length} delivery presets in {SITE.name} map directly to published engineering recommendations: ITU-R BS.1770-4, EBU R128 (-23.0 LUFS / -1.0 dBTP), US FCC CALM Act ATSC A/85 (-24.0 LKFS / -2.0 dBTP), Netflix (-27.0 LKFS), Audible ACX (-20.0 LUFS / -3.0 dB peak), Apple Podcasts (-16.0 LUFS), Apple Music Sound Check, Spotify, YouTube, TikTok/Reels, and Twitch.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-xl space-y-3" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+          02 · Transparent Business Model
+        </span>
+        <h2 class="text-xl font-bold" style="color: var(--ink, #252729);">
+          One-Time Pro Pack &amp; Independent Editorial
+        </h2>
+        <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+          Core loudness metering, all {PLATFORM_TARGETS.length} platform target checks, {COMPARISONS.length} side-by-side comparisons, and {STANDARD_GUIDES.length} standards guides are free to use with no account signup. Engineers who want unlimited local normalized WAV mastering can purchase the one-time <strong style="color: var(--ink, #252729);">{SITE.priceDisplay} Broadcast Master Pack</strong> (zero recurring subscription, backed by our 14-day refund policy). Outbound studio gear links routed via <code class="font-mono text-xs">/api/go</code> may earn a small affiliate commission at zero added cost to you.
+        </p>
+      </div>
+    </section>
+
+    <section class="p-6 rounded-xl space-y-3" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);" data-track-sec="about_mcp">
+      <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+        03 · Open Verification &amp; Read-Only MCP
+      </span>
+      <h2 class="text-xl font-bold" style="color: var(--ink, #252729);">
+        Programmatic Read-Only Loudness Tools
+      </h2>
+      <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+        Audio educators, studio pipelines, and AI assistants can query our canonical delivery tables, dual EBU R128 / ATSC A/85 compliance checks, and gain adjustment calculators through our strictly read-only JSON-RPC 2.0 endpoint at <code class="font-mono text-xs">{SITE.url}/mcp</code> (rate-limited to 30 requests/minute per IP with zero database writes) or embed the live meter via <code class="font-mono text-xs">{SITE.url}/?embed=1</code>.
+      </p>
+    </section>
+
+    <section
+      class="p-6 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+      data-track-sec="about_contact"
+    >
+      <div class="space-y-1">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+          Direct Engineering Support
+        </div>
+        <p class="text-sm" style="color: var(--muted, #575A5E);">
+          Questions about ITU-1770 specs, unlock codes, or studio licensing? Reach us directly at{' '}
+          <a href={`mailto:${SITE.email}`} class="font-mono font-bold underline" style="color: var(--ink, #252729);">
+            {SITE.email}
+          </a>.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2.5 font-mono text-xs shrink-0">
+        <a
+          href="/contact/"
+          class="px-4 py-2.5 rounded-lg font-bold"
+          style="background: #121518; color: #F3F2EE;"
+        >
+          Contact Desk &rarr;
+        </a>
+        <a
+          href="/#lufs-deck"
+          class="px-4 py-2.5 rounded-lg font-bold"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Launch Deck &rarr;
+        </a>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

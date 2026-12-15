@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { STANDARD_GUIDES, COMPARISONS, PLATFORM_TARGETS } from '../../data/audio';
+
+const title = 'LUFS Mastering & Broadcast Standards | LUFSDeck';
+const description =
+  'Six audio engineering guides covering ITU-R BS.1770-4 K-weighting math, 4x True Peak dBTP, -16 LUFS podcast chains, YouTube mastering, ACX QC, and LRA.';
+const canonical = `${SITE.url}/standards/`;
+
+const DECK_HREF_BY_GUIDE: Record<string, string> = {
+  'itu-r-bs-1770-4-k-weighting-explained': '/?platform=ebu-r128-europe#lufs-deck',
+  'true-peak-intersample-clipping-guide': '/?platform=spotify-lufs#lufs-deck',
+  'podcast-vocal-chain-to-hit-16-lufs': '/?platform=apple-podcasts-lufs#lufs-deck',
+  'youtube-audio-mastering-checklist': '/?platform=youtube-lufs#lufs-deck',
+  'acx-audiobook-compliance-troubleshooting': '/?platform=audible-acx-rms-lufs#lufs-deck',
+  'dynamic-range-lra-vs-loudness-war': '/?platform=spotify-lufs#lufs-deck',
+};
+
+const collectionLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'LUFSDeck Audio Loudness & Broadcast Engineering Standards',
+  description,
+  url: canonical,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: STANDARD_GUIDES.length,
+    itemListElement: STANDARD_GUIDES.map((guide, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: guide.title,
+      url: `${SITE.url}/standards/${guide.slug}/`,
+    })),
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Standards', item: canonical },
+  ],
+};
+
+const hubFaqs = [
+  {
+    q: 'Does LUFSDeck implement genuine ITU-R BS.1770-4 K-weighting and dual gating?',
+    a: 'Yes. The browser DSP engine applies the two-stage K-weighting biquad filter (high-shelf acoustic head model plus 38 Hz RLB high-pass), integrates 400ms blocks with 75% overlap, and gates silence at -70 LUFS absolute and -10 LU relative.',
+  },
+  {
+    q: 'Which standard guide should podcasters or YouTubers read first?',
+    a: 'Start with the 5-Step Podcast Vocal Chain (-16 LUFS) or YouTube Audio Loudness Checklist (-14 LUFS), then review the True Peak (dBTP) Inter-Sample Clipping guide so your exports survive AAC and Opus encoding cleanly.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: hubFaqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="standards_hub"
+  jsonLd={[collectionLd, breadcrumbLd, faqLd]}
+>
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-14 space-y-12">
+    <header
+      class="space-y-5 pb-8"
+      style="border-bottom: 1px solid var(--border, #C5C3BC);"
+      data-track-sec="standards_hub_hero"
+    >
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+        <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+        <span style="color: var(--border, #C5C3BC);">/</span>
+        <span style="color: var(--accent, #FF5500);">Standards</span>
+      </nav>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="space-y-3 max-w-3xl">
+          <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]" style="color: var(--ink, #252729);">
+            Audio Loudness &amp; Broadcast Engineering Guides
+          </h1>
+          <p class="text-sm sm:text-base leading-relaxed" style="color: var(--muted, #575A5E);">
+            Worked ITU-R BS.1770-4 equations, 4x oversampled True Peak ceilings, podcast vocal chains, and Audible ACX compliance checklists written for mastering engineers, podcasters, and video editors.
+          </p>
+        </div>
+
+        <a
+          href="/?platform=ebu-r128-europe#lufs-deck"
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider shrink-0 transition rounded-lg"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Open LUFS Hardware Deck &rarr;
+        </a>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6" data-track-sec="standards_hub_grid">
+      {STANDARD_GUIDES.map((guide, idx) => {
+        const deckHref = DECK_HREF_BY_GUIDE[guide.slug] || guide.studioHref;
+        return (
+          <article
+            class="flex flex-col justify-between p-6 rounded-xl transition"
+            style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); box-shadow: 0 2px 0 rgba(0,0,0,0.06);"
+          >
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em]">
+                <span
+                  class="px-2.5 py-1 rounded font-bold"
+                  style="background: #121518; color: #20E67F; border: 1px solid #272B30;"
+                >
+                  {guide.category}
+                </span>
+                <span style="color: var(--muted, #575A5E);">
+                  SPEC 0{idx + 1} · {guide.readMin} min read
+                </span>
+              </div>
+
+              <h2 class="text-xl sm:text-2xl font-bold leading-snug" style="color: var(--ink, #252729);">
+                <a href={`/standards/${guide.slug}/`} class="hover:underline">
+                  {guide.title}
+                </a>
+              </h2>
+
+              <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+                {guide.tldr}
+              </p>
+            </div>
+
+            <div
+              class="mt-6 pt-4 flex flex-wrap items-center justify-between gap-3"
+              style="border-top: 1px solid var(--border, #C5C3BC);"
+            >
+              <a
+                href={`/standards/${guide.slug}/`}
+                class="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider hover:underline"
+                style="color: var(--accent, #FF5500);"
+              >
+                Read Technical Guide &rarr;
+              </a>
+              <a
+                href={deckHref}
+                class="font-mono text-[11px] font-medium hover:underline"
+                style="color: var(--ink, #252729);"
+              >
+                Measure Live &rarr;
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+
+    <section class="space-y-4" data-track-sec="standards_dsp_cheat_sheet">
+      <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--ink, #252729);">
+        Quick DSP &amp; Broadcast Reference Table
+      </h2>
+      <div class="overflow-x-auto rounded-xl" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[600px]">
+          <thead>
+            <tr style="background: #121518; color: #E6E5E0; border-bottom: 1px solid #272B30;">
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Metric / Standard</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">DSP Formula / Gate</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Production Target</th>
+            </tr>
+          </thead>
+          <tbody style="color: var(--muted, #575A5E);">
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3 font-bold" style="color: var(--ink, #252729);">Integrated LUFS (ITU-1770-4)</td>
+              <td class="px-4 py-3 font-mono text-xs"><code>-0.691 + 10 * log10(sum(G_i * z_i))</code></td>
+              <td class="px-4 py-3 font-mono font-semibold" style="color: var(--accent, #FF5500);">-14 Streaming · -16 Podcast · -23 EU TV</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3 font-bold" style="color: var(--ink, #252729);">Dual Loudness Gating</td>
+              <td class="px-4 py-3 font-mono text-xs"><code>Abs Gate -70 LUFS, Rel Gate -10 LU</code></td>
+              <td class="px-4 py-3 font-mono">400ms blocks · 75% overlap (100ms hop)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3 font-bold" style="color: var(--ink, #252729);">True Peak (dBTP)</td>
+              <td class="px-4 py-3 font-mono text-xs"><code>4x oversampling FIR reconstruction</code></td>
+              <td class="px-4 py-3 font-mono font-semibold" style="color: var(--accent, #FF5500);">-1.0 dBTP Web · -2.0 US TV · -3.0 ACX</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3 font-bold" style="color: var(--ink, #252729);">Loudness Range (LRA)</td>
+              <td class="px-4 py-3 font-mono text-xs"><code>95th percentile minus 10th percentile</code></td>
+              <td class="px-4 py-3 font-mono">4-7 LU Speech · 5-9 LU Pop · 10-18 LU Film</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed list-disc pl-5" style="color: var(--muted, #575A5E);">
+        <li>Every calculation executes locally inside your browser WebAudio graph with zero file uploads.</li>
+        <li>All 6 guides include concrete walk-away boundaries so you never over-limit natural dynamics.</li>
+        <li>Query platform targets and gain math programmatically via our read-only <code class="font-mono">POST /mcp</code> endpoint.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-3" data-track-sec="standards_hub_faq">
+      <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+        Standards Engineering FAQ
+      </h2>
+      {hubFaqs.map((faq) => (
+        <details
+          class="p-5 rounded-xl"
+          style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+          open
+        >
+          <summary class="cursor-pointer font-bold text-sm" style="color: var(--ink, #252729);">
+            {faq.q}
+          </summary>
+          <p class="mt-2.5 text-xs sm:text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+            {faq.a}
+          </p>
+        </details>
+      ))}
+    </section>
+
+    <section
+      class="p-6 sm:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6"
+      style="background: #121518; border: 1px solid #272B30; color: #F3F2EE;"
+      data-track-sec="standards_hub_cta"
+    >
+      <div class="space-y-2 max-w-2xl">
+        <span class="font-mono text-[11px] uppercase tracking-[0.14em]" style="color: #FF9F1C;">
+          Live Local Verification
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">
+          Test Any Audio File Against All {PLATFORM_TARGETS.length} Targets
+        </h2>
+        <p class="text-sm leading-relaxed" style="color: #B4B7BC;">
+          Drop a WAV or MP3 onto LUFSDeck to verify Integrated LUFS, 4x True Peak, and LRA in browser RAM, or review our {COMPARISONS.length} side-by-side loudness comparisons.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0 font-mono text-xs">
+        <a
+          href="/?platform=spotify-lufs#lufs-deck"
+          class="px-5 py-3 rounded-lg font-bold uppercase tracking-wider"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Launch Deck &rarr;
+        </a>
+        <a
+          href="/compare/"
+          class="px-4 py-3 rounded-lg uppercase tracking-wider font-semibold"
+          style="background: #23272C; border: 1px solid #3A3F47; color: #F3F2EE;"
+        >
+          {COMPARISONS.length} Comparisons &rarr;
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

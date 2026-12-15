@@ -1,0 +1,64 @@
+# LUFSDeck
+
+> Browser-Local ITU-R BS.1770-4 LUFS Loudness Meter, True Peak (dBTP) Analyzer & WAV Mastering Deck. Measure Integrated LUFS, Short-Term LUFS, Loudness Range (LRA), and 4x oversampled True Peak 100% locally inside your browser with zero file uploads, verify 10 streaming/podcast/broadcast targets, and export normalized WAV masters.
+
+## Interactive Hardware Deck & Multilingual Hubs
+- [LUFSDeck Hardware Meter (English)](https://lufsdeck.com/): Browser-local ITU-R BS.1770-4 loudness meter with 10 platform target presets (`/?platform=spotify-lufs#lufs-deck`, `/?platform=ebu-r128-europe#lufs-deck`), 4 instant studio test clips, and `?embed=1` iframe widget support
+- [Audible ACX 3-Point Online Checker](https://lufsdeck.com/tools/acx-check/): Dedicated browser-local ACX audiobook verifier testing RMS (-23 to -18 dB), peak headroom (<= -3.0 dB / -3.2 dBTP MP3), and 500ms minimum sliding-window noise floor (<= -60 dB)
+- [German LUFS-Pegelmesser & EBU R128 Labor (Deutsch / DE)](https://lufsdeck.com/de/): Browser-lokaler ITU-1770 LUFS Lautheitsmesser für Spotify (-14 LUFS), YouTube, Podcast (-16 LUFS) und ARD/ZDF EBU R128 (-23 LUFS / -1 dBTP)
+- [Japanese LUFSラウドネス計・トゥルーピーク測定 (日本語 / JA)](https://lufsdeck.com/ja/): ブラウザ完結のITU-R BS.1770-4準拠LUFS測定器。Spotify・YouTube (-14 LUFS)、Podcast (-16 LUFS)、放送規格対応
+- [Broadcast Master Pack Pricing ($29 One-Time)](https://lufsdeck.com/pricing/): Unlimited local normalized WAV export with 4x True Peak brickwall limiting and 14-day refund guarantee
+
+## 10 Streaming, Podcast & Broadcast Loudness Targets
+- [All 10 Platform Targets Hub](https://lufsdeck.com/platforms/): Side-by-side target LUFS, tolerance LU, max True Peak dBTP, and boost/attenuation behavior
+- [Spotify Music Streaming (-14.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/spotify-lufs/): Linear attenuation above -14 LUFS; -2.0 dBTP recommended for loud masters above -11 LUFS
+- [YouTube Video & Shorts (-14.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/youtube-lufs/): One-way attenuation only; YouTube never turns quiet videos up
+- [Apple Podcasts (-16.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/apple-podcasts-lufs/): Global spoken-word podcast benchmark (+/- 1.0 LU)
+- [Apple Music Sound Check (-16.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/apple-music-sound-check/): Sound Check normalization & Apple Digital Masters True Peak spec
+- [TikTok & Instagram Reels (-14.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/tiktok-reels-lufs/): Mobile AAC headroom and tight voice dynamics for phone speakers
+- [Twitch & Live Streaming (-16.0 LUFS / -1.5 dBTP)](https://lufsdeck.com/platforms/twitch-live-lufs/): OBS Studio live microphone & game audio chain calibration
+- [Audible / ACX Audiobooks (-20.0 LUFS / -3.0 dB Peak)](https://lufsdeck.com/platforms/audible-acx-rms-lufs/): -23 to -18 dB RMS window, strict -3.0 dB peak ceiling, <= -60 dB noise floor
+- [Netflix & Streaming Cinema (-27.0 LKFS / -2.0 dBTP)](https://lufsdeck.com/platforms/netflix-broadcast-lufs/): Dialogue-gated theatrical dynamic range (+/- 2.0 LU)
+- [EBU R128 European Broadcast (-23.0 LUFS / -1.0 dBTP)](https://lufsdeck.com/platforms/ebu-r128-europe/): Strict +/- 0.5 LU European television and public radio delivery spec
+- [ATSC A/85 CALM Act US TV (-24.0 LKFS / -2.0 dBTP)](https://lufsdeck.com/platforms/atsc-a85-us-tv/): US FCC CALM Act commercial and broadcast anchor loudness spec
+
+## 6 Loudness Meter, Spec & Gear Comparisons
+- [All 6 Comparisons Hub](https://lufsdeck.com/compare/): Winner-first comparisons across meters, streaming platforms, broadcast specs, and podcast mics
+- [LUFSDeck ($29 Once) vs Auphonic ($11-$99/mo)](https://lufsdeck.com/compare/lufsdeck-vs-auphonic/)
+- [LUFSDeck vs Loudness Penalty](https://lufsdeck.com/compare/lufsdeck-vs-loudness-penalty/)
+- [Spotify (-14 LUFS) vs Apple Music (-16 LUFS)](https://lufsdeck.com/compare/spotify-vs-apple-music-lufs/)
+- [LUFS vs RMS vs True Peak (dBTP)](https://lufsdeck.com/compare/lufs-vs-rms-vs-true-peak/)
+- [EBU R128 (-23 LUFS) vs ATSC A/85 (-24 LKFS)](https://lufsdeck.com/compare/ebu-r128-vs-atsc-a85/)
+- [Shure SM7B ($399) vs Rode PodMic ($99)](https://lufsdeck.com/compare/shure-sm7b-vs-rode-podmic/)
+
+## 6 Mastering & Broadcast Engineering Standards Guides
+- [All 6 Standards Guides Hub](https://lufsdeck.com/standards/): ITU-R BS.1770-4 K-weighting math, True Peak oversampling, vocal chains, and ACX QC troubleshooting
+- [ITU-R BS.1770-4 K-Weighting & Gated LUFS Math](https://lufsdeck.com/standards/itu-r-bs-1770-4-k-weighting-explained/)
+- [True Peak (dBTP) & Inter-Sample Clipping Guide](https://lufsdeck.com/standards/true-peak-intersample-clipping-guide/)
+- [5-Step Podcast Vocal Chain for -16 LUFS](https://lufsdeck.com/standards/podcast-vocal-chain-to-hit-16-lufs/)
+- [YouTube Audio Loudness Mastering Checklist](https://lufsdeck.com/standards/youtube-audio-mastering-checklist/)
+- [Passing Audible ACX Audio QC (-20 LUFS / -3 dB)](https://lufsdeck.com/standards/acx-audiobook-compliance-troubleshooting/)
+- [Loudness Range (LRA) & Dynamic Range Guide](https://lufsdeck.com/standards/dynamic-range-lra-vs-loudness-war/)
+
+## ITU-R BS.1770-4 Measurement Scope
+- Two-stage K-weighting biquad filter (high-shelf acoustic head model + 38 Hz RLB high-pass)
+- 400ms overlapping momentary blocks (75% overlap / 100ms hop)
+- Dual loudness gating: -70.0 LUFS absolute gate followed by -10.0 LU relative gate
+- 4x oversampled True Peak (dBTP) detection to catch inter-sample peaks prior to AAC/Ogg/MP3 encoding
+- 100% client-side WebAudio execution in browser RAM; zero audio files uploaded to remote servers
+
+## Read-Only MCP & Agentic Discovery
+- [AI Catalog (ARD 1.0)](https://lufsdeck.com/.well-known/ai-catalog.json): Machine-readable discovery catalog
+- [MCP Server Card (SEP-2127)](https://lufsdeck.com/mcp/server-card): Tool schemas and Streamable HTTP metadata
+- [Read-Only MCP Endpoint](https://lufsdeck.com/mcp): POST JSON-RPC 2.0 (`tools/list`, `tools/call`; 30 req/min/IP, zero D1 writes, zero checkout actions)
+- Available Read-Only Tools (6): `evaluate_loudness_compliance`, `list_platform_targets`, `get_platform_spec`, `calculate_gain_adjustment`, `compare_loudness_meters`, `check_broadcast_standard`
+
+## About, Support & Policies
+- [About LUFSDeck](https://lufsdeck.com/about/): ITU-R BS.1770-4 DSP methodology, local privacy architecture, and editorial independence
+- [Contact & Support Desk](https://lufsdeck.com/contact/): Unlock code recovery, broadcast spec errata, studio licensing, and partner inquiries (`master@lufsdeck.com`)
+- [Privacy Policy](https://lufsdeck.com/privacy/): Zero audio uploads, local storage, analytics disclosures, and GDPR/CCPA rights
+- [Terms of Service](https://lufsdeck.com/terms/): Free metering usage, $29 Broadcast Master Pack one-time license, and MCP fair use
+- [14-Day Refund Policy](https://lufsdeck.com/refund/): 14-day satisfaction guarantee for the $29 Broadcast Master Pack plus FTC affiliate disclosure
+
+## Contact
+- Email: master@lufsdeck.com

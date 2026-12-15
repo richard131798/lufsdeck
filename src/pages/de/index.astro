@@ -1,0 +1,341 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LufsHardwareDeck from '../../components/LufsHardwareDeck.astro';
+import { SITE } from '../../config/site';
+import { PLATFORM_TARGETS } from '../../data/audio';
+
+const canonical = `${SITE.url}/de/`;
+const title = 'LUFS Messgerät Online: EBU R128 & Spotify | LUFSDeck';
+const description =
+  'Messen Sie Integrated LUFS, True Peak (dBTP) und Loudness Range 100% lokal im Browser: EBU R128 (-23 LUFS), ARD/ZDF/ORF, Spotify (-14 LUFS) und YouTube.';
+
+const hreflangs = {
+  en: `${SITE.url}/`,
+  de: `${SITE.url}/de/`,
+  ja: `${SITE.url}/ja/`,
+};
+
+const PLATFORM_NOTES_DE: Record<string, { label: string; norm: string }> = {
+  spotify: { label: 'Spotify Musik-Streaming', norm: 'Regelt laute Tracks linear herunter und hebt leise Tracks mit Limiter an.' },
+  youtube: { label: 'YouTube Video & Shorts', norm: 'Nur Absenkung: Zu leise Videos (-22 LUFS) werden NIE angehoben.' },
+  apple_podcasts: { label: 'Apple Podcasts (Stereo/Mono)', norm: 'Fester Podcast-Zielwert für Auto, Kopfhörer und Mobilgeräte.' },
+  apple_music: { label: 'Apple Music (Sound Check)', norm: 'Sound Check pegelt um -16 LUFS; striktes -1,0 dBTP Limit.' },
+  tiktok: { label: 'TikTok & Instagram Reels', norm: 'Harte Mobil-AAC-Kompression; straffe 4-6 LU Dynamik empfohlen.' },
+  twitch: { label: 'Twitch & OBS Live-Stream', norm: 'Live-Mischung mit -1,5 dBTP Brickwall-Schutz gegen Clipping.' },
+  acx: { label: 'Audible / ACX Hörbücher', norm: 'Automatisches QC: -23 bis -18 dB RMS (~-20 LUFS) und max. -3,0 dB Peak.' },
+  netflix: { label: 'Netflix & Streaming-Kino', norm: 'Dialog-gegatete Mischung bei -27 LKFS mit -2,0 dBTP Ceiling.' },
+  ebu_r128: { label: 'EBU R128 (ARD / ZDF / ORF)', norm: 'Verbindliche europäische Broadcast-Norm: -23,0 LUFS (+/- 0,5 LU).' },
+  atsc_a85: { label: 'ATSC A/85 (US TV / CALM Act)', norm: 'US-Fernsehnorm: -24,0 LKFS (+/- 2 LU) und strenges -2,0 dBTP Limit.' },
+};
+
+const thomann = SITE.defaultAffiliates.find((a) => a.slug === 'thomann')!;
+const pluginBoutique = SITE.defaultAffiliates.find((a) => a.slug === 'pluginboutique')!;
+
+const faqsDe = [
+  {
+    q: 'Welche exakten Werte verlangen ARD, ZDF, ORF und SRF nach EBU R128?',
+    a: 'Für Sendefassungen im deutschsprachigen Raum gilt die Technische Richtlinie EBU R128: -23,0 LUFS Integrated (+/- 0,5 LU Toleranz) und ein striktes True-Peak-Limit von -1,0 dBTP (4-fach überabgetastet nach ITU-R BS.1770-4).',
+  },
+  {
+    q: 'Warum klingt ein EBU-R128-Master (-23 LUFS) auf YouTube viel zu leise?',
+    a: 'YouTube senkt zwar zu laute Videos auf -14 LUFS ab, hebt aber zu leise Uploads niemals an. Ein -23-LUFS-Sendemaster spielt auf YouTube daher rund 9 dB leiser als korrekt auf -14 LUFS normalisierte Kanäle.',
+  },
+  {
+    q: 'Werden meine unveröffentlichten Kunden- oder Sendemischungen hochgeladen?',
+    a: 'Nein. Die komplette ITU-R BS.1770-4 K-Gewichtung, 400ms-Block-Gating, True-Peak-Erkennung sowie der 16/24-Bit WAV- und PDF-Export laufen zu 100% lokal im Arbeitsspeicher Ihres Browsers.',
+  },
+  {
+    q: 'Brauche ich ein Monatsabo für normalisierte WAV-Exporte und PDF-Protokolle?',
+    a: 'Nein. Die Live-Messung ist dauerhaft kostenlos. Das Broadcast Master Pack kostet einmalig $29 USD ohne Abo und schaltet unbegrenzte lokale 16- und 24-Bit WAV-Normalisierung sowie 10-Plattformen PDF-1.4-Messprotokolle frei.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'LUFSDeck Online LUFS Messgerät (EBU R128 & Spotify)',
+    url: canonical,
+    inLanguage: 'de',
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Deutsch (EBU R128)', item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqsDe.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  lang="de"
+  pageType="home-de"
+  hreflangs={hreflangs}
+  jsonLd={jsonLd}
+>
+  <!-- Compact Studio Title Strip (matches index.astro so Hardware Deck sits high above the fold with unique #lufs-deck ID) -->
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-2.5 sm:pt-4 pb-0.5 flex flex-wrap items-baseline justify-between gap-2" data-track-sec="de_hero">
+    <h1 class="text-base sm:text-xl font-bold tracking-tight" style="color:var(--ink)">
+      LUFS Messgerät Online: EBU R128, Spotify &amp; YouTube
+    </h1>
+    <p class="font-mono text-[10px] sm:text-xs" style="color:var(--ink-muted)">
+      Kein Audio-Upload · Voreingestellt auf EBU R128 (-23,0 LUFS / -1,0 dBTP)
+    </p>
+  </div>
+
+  <!-- Primary Above-the-Fold Hardware Deck (Unique #lufs-deck ID, boots with Broadcast EBU -23.0 LUFS green PASS!) -->
+  <LufsHardwareDeck lang="de" initialPlatform="ebu_r128" initialClip="broadcast-ebu" />
+
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-8 sm:pt-12 space-y-10">
+    <!-- EBU R128 vs Streaming Quick Spec Strip (Cohesive Light Anodized Cards matching index.astro) -->
+    <section class="space-y-4" data-track-sec="de_broadcast_focus">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ui-card p-5 space-y-2">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">ARD / ZDF / ORF / SRF</div>
+          <div class="font-mono text-2xl font-bold text-[#0F7A49] tabular-nums">-23,0 LUFS</div>
+          <div class="font-mono text-xs font-bold text-[#CC4100]">Max True Peak: -1,0 dBTP (+/- 0,5 LU)</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            Pflichtstandard für TV-Spots, Dokumentationen und Hörfunk-Abgaben in DACH. Abweichungen über +/- 0,5 LU führen im Sende-Ingest sofort zur Rückweisung.
+          </p>
+          <a href="/platforms/ebu-r128-europe/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            Zur EBU R128 Checkliste -&gt;
+          </a>
+        </div>
+
+        <div class="ui-card p-5 space-y-2">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">SPOTIFY &amp; YOUTUBE</div>
+          <div class="font-mono text-2xl font-bold text-[#16181A] tabular-nums">-14,0 LUFS</div>
+          <div class="font-mono text-xs font-bold text-[#CC4100]">Max True Peak: -1,0 bis -2,0 dBTP</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            Spotify regelt heiße Master sauber herunter; YouTube senkt ebenfalls ab, hebt aber zu leise -23-LUFS-Sendemixe niemals an.
+          </p>
+          <a href="/platforms/spotify-lufs/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            Spotify &amp; Loudness Penalty prüfen -&gt;
+          </a>
+        </div>
+
+        <div class="ui-card p-5 space-y-2 border-l-4 border-l-[#FF5500]">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">BROADCAST MASTER PACK</div>
+          <div class="font-mono text-2xl font-bold text-[#16181A] tabular-nums">$29 Einmalig</div>
+          <div class="font-mono text-xs font-bold text-[#0F7A49]">16/24-Bit WAV + 10-Plattformen PDF</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            Exportieren Sie lokal im Browser normalisierte 16- oder 24-Bit-WAV-Dateien mit True-Peak-Limiter sowie sendefertige PDF-Messprotokolle ohne Monatsabo.
+          </p>
+          <a href="/pricing/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            Pro Pack &amp; Beispieldateien ansehen -&gt;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Localized 10-Platform Table -->
+    <section class="space-y-4" data-track-sec="de_platform_table">
+      <div>
+        <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+          LOUDNESS-REFERENZTABELLE 2026
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#16181A] mt-1">
+          Alle 10 Zielwerte für Broadcast, Streaming &amp; Podcast
+        </h2>
+      </div>
+
+      <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#0E1113] text-[#CBD5E1] font-mono text-[11px] uppercase tracking-wider">
+                <th class="px-4 py-3">Plattform / Norm</th>
+                <th class="px-4 py-3">Zielwert</th>
+                <th class="px-4 py-3">True Peak Max</th>
+                <th class="px-4 py-3">Verhalten im Player / QC</th>
+                <th class="px-4 py-3 text-right">Details</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5C3BC] bg-[#F3F2EE]">
+              {PLATFORM_TARGETS.map((p) => {
+                const de = PLATFORM_NOTES_DE[p.id];
+                const unit = p.id === 'netflix' || p.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+                return (
+                  <tr class="hover:bg-[#ECEAE4]">
+                    <td class="px-4 py-3 font-bold text-[#16181A]">
+                      <a href={`/platforms/${p.slug}/`} class="hover:text-[#FF5500]">{de ? de.label : p.name}</a>
+                    </td>
+                    <td class="px-4 py-3 font-mono font-bold tabular-nums whitespace-nowrap">
+                      {p.targetLufs.toFixed(1)} {unit}
+                    </td>
+                    <td class="px-4 py-3 font-mono font-bold tabular-nums text-[#FF5500] whitespace-nowrap">
+                      {p.maxTruePeakDb.toFixed(1)} dBTP
+                    </td>
+                    <td class="px-4 py-3 text-[#4B4E52]">{de ? de.norm : p.codecNote}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <a href={`/platforms/${p.slug}/`} class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+                        Spec -&gt;
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thomann & Mastering Plugin Recommendations (German FTC Disclosure) -->
+    <section data-track-sec="de_affiliates">
+      <div class="ui-card p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#C5C3BC] pb-3">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+              STUDIO-HARDWARE &amp; MASTERING-PLUGINS (DACH / EU)
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A] mt-0.5">
+              Sauberer Vorverstärker-Pegel &amp; EBU-R128-Limiter
+            </h2>
+          </div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-[#6C6F73]">ANZEIGE / PARTNER-LINKS</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF5500] text-white">
+                  3 JAHRE GARANTIE · EU-PREISE
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">DACH / EU Versand</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{thomann.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                Broadcast-Mikrofone (Shure SM7B, Rode PodMic, Neumann), rauscharme Audio-Interfaces und Nahfeld-Monitore direkt vom größten europäischen Musikhaus mit 30 Tagen Money-Back.
+              </p>
+            </div>
+            <a
+              href="/api/go?p=thomann&pos=de_hub"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="keycap orange w-full !py-2.5 !text-xs"
+            >
+              Studio-Equipment bei Thomann prüfen -&gt;
+            </a>
+          </div>
+
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#16181A] text-white">
+                  VST3 / AU / AAX LIMITER
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">FabFilter / Youlean / iZotope</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{pluginBoutique.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                Autorisierte Lizenzen für FabFilter Pro-L 2, Youlean Loudness Meter Pro und iZotope Ozone, wenn Sie echtes 4x-Oversampling direkt im Master-Bus Ihrer DAW benötigen.
+              </p>
+            </div>
+            <a
+              href="/api/go?p=pluginboutique&pos=de_hub"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="keycap dark w-full !py-2.5 !text-xs"
+            >
+              Mastering-Plugins bei Plugin Boutique -&gt;
+            </a>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-[#6C6F73] leading-relaxed">
+          Transparenzhinweis (Werbung / Partner-Links): Über Links mit /api/go zu Thomann oder Plugin Boutique erhalten wir bei einem Kauf ggf. eine Provision ohne Mehrkosten für Sie. Alle LUFS-Messungen und Normwerte sind herstellerunabhängig.
+        </p>
+      </div>
+    </section>
+
+    <!-- German Who Should Skip + Quick Internal Links -->
+    <section data-track-sec="de_walk_away">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-6 border-l-4 border-l-[#FF5500] space-y-3">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+            KLARE GRENZEN · EHRLICHE EINSCHÄTZUNG
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+            Wann browserbasierte Messung nicht reicht
+          </h2>
+          <ul class="space-y-2.5 text-sm text-[#252729] list-disc pl-5 leading-relaxed">
+            <li><strong>5.1 / Dolby Atmos Surround-Sendemischungen:</strong> LUFSDeck prüft Stereo- und Mono-Dateien nach ITU-R BS.1770-4; für Mehrkanal-MXF-Container (5.1.4 / ADM BWF) benötigen Sie Nugen VisLM, Dolby Atmos Renderer oder Nuendo QC.</li>
+            <li><strong>Echtzeit-Mastering im DAW-Insert:</strong> Während Sie EQ und Kompressor live automatisieren, gehört ein Echtzeit-Meter direkt in den Master-Bus; nutzen Sie LUFSDeck für den finalen Offline-Gegencheck vor Abgabe.</li>
+            <li><strong>Automatisierte Sender-Zertifizierung per MXF-Prüfdatei:</strong> Öffentlich-rechtliche Anstalten verlangen bei TV-Erstausstrahlungen oft eine MXF-Dateiprüfung (z. B. Baton / Vidchecker); unser PDF-1.4-Protokoll deckt die vorgelagerte Tonprüfung sauber ab.</li>
+          </ul>
+        </div>
+
+        <div class="ui-card p-6 space-y-4">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+            DIREKTEINSTIEG
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+            Wichtige Normen &amp; Werkzeuge
+          </h2>
+          <ul class="space-y-2.5 text-sm">
+            <li>
+              <a href="/platforms/ebu-r128-europe/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                EBU R128 Detail-Spezifikation (-23,0 LUFS / -1,0 dBTP) -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/platforms/spotify-lufs/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                Spotify Loudness-Standard (-14,0 LUFS &amp; True Peak) -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/platforms/youtube-lufs/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                YouTube Audio-Zielwert (-14,0 LUFS · Keine Anhebung) -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/pricing/" class="block p-3 rounded bg-[#FFF4EE] border border-[#FF5500] font-mono font-bold text-[#CC4100] hover:bg-[#FF5500] hover:text-white transition-colors">
+                Broadcast Master Pack ($29 einmalig · PDF &amp; WAV Proben) -&gt;
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- German FAQ -->
+    <section class="pb-4" data-track-sec="de_faq">
+      <div class="ui-card p-6 space-y-4">
+        <h2 class="text-xl font-extrabold text-[#16181A]">
+          Häufige Fragen zu EBU R128, LUFS &amp; True Peak
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {faqsDe.map((item) => (
+            <details class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-lg p-4" open>
+              <summary class="cursor-pointer font-bold text-sm text-[#16181A] list-none flex items-center justify-between gap-2">
+                <span>{item.q}</span>
+                <span class="faq-icon font-mono text-xs text-[#FF5500] shrink-0" aria-hidden="true"></span>
+              </summary>
+              <p class="mt-2 text-xs sm:text-sm text-[#4B4E52] leading-relaxed">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

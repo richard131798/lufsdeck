@@ -1,0 +1,562 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import {
+  STANDARD_GUIDES,
+  COMPARISONS,
+  PLATFORM_TARGETS,
+  type StandardGuideSpec,
+} from '../../data/audio';
+
+export function getStaticPaths() {
+  return STANDARD_GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: StandardGuideSpec;
+}
+
+const { guide } = Astro.props;
+const canonical = `${SITE.url}/standards/${guide.slug}/`;
+
+interface WorkedTable {
+  title: string;
+  caption: string;
+  headers: [string, string, string];
+  rows: [string, string, string][];
+}
+
+const WORKED_TABLES: Record<string, WorkedTable> = {
+  'itu-r-bs-1770-4-k-weighting-explained': {
+    title: 'ITU-R BS.1770-4 Signal Pipeline & Stage Parameters',
+    caption: '48 kHz canonical reference architecture implemented inside LUFSDeck local WebAudio DSP',
+    headers: ['DSP Stage', 'Exact Parameter', 'Perceptual Role'],
+    rows: [
+      ['Stage 1: Pre-Filter Shelf', '+4.0 dB high-shelf above ~1.5 kHz', 'Models acoustic diffraction around human head'],
+      ['Stage 2: RLB High-Pass', '2nd-order Butterworth ~38 Hz', 'De-emphasizes sub-bass rumble that inflates RMS'],
+      ['Block Windowing', '400ms blocks · 75% overlap (100ms hop)', 'Captures short-term vocal and transient cadence'],
+      ['Absolute Gate', 'Discards blocks below -70.0 LUFS', 'Removes dead digital silence and room-tone tails'],
+      ['Relative Gate', 'Discards blocks more than 10.0 LU below ungated mean', 'Prevents quiet verses or pauses from skewing average'],
+    ],
+  },
+  'true-peak-intersample-clipping-guide': {
+    title: 'Lossy Codec Overshoot & Recommended True Peak Ceilings',
+    caption: 'Typical inter-sample peak gain added during MP3 / AAC / Ogg Vorbis transcoding',
+    headers: ['Delivery Target', 'Recommended Ceiling', 'Expected Codec Overshoot Risk'],
+    rows: [
+      ['Spotify / YouTube / Apple Podcasts', '-1.0 dBTP max', '+0.4 to +0.9 dB on dense mixes'],
+      ['Hot Club / Metal Master (> -11 LUFS)', '-2.0 dBTP recommended', '+1.0 to +1.8 dB during 128-256 kbps AAC'],
+      ['US Broadcast ATSC A/85 & Netflix', '-2.0 dBTP mandatory', 'Automated QC rejects peaks above -2.0 dBTP'],
+      ['European Broadcast EBU R128', '-1.0 dBTP mandatory', 'Automated station ingest rejects > -1.0 dBTP'],
+      ['Audible / ACX Audiobooks', '-3.0 dB peak mandatory', 'Hard automated rejection on any single plosive'],
+    ],
+  },
+  'podcast-vocal-chain-to-hit-16-lufs': {
+    title: '5-Stage Podcast Gain Staging Reference (-16.0 LUFS Target)',
+    caption: 'Exact processing order so vocal volume increases cleanly without lifting room hiss',
+    headers: ['Chain Stage', 'Starting Setting', 'Target Meter Result'],
+    rows: [
+      ['1. High-Pass Filter', '80 Hz at 12 dB/oct (100 Hz for high voices)', 'Eliminates mic-arm bumps and HVAC rumble'],
+      ['2. Subtractive EQ', '-2 to -3 dB around 250-350 Hz mud', 'Clears chesty resonance before compression'],
+      ['3. Vocal Compressor', '3:1 ratio · 10ms attack · 80ms release', '3 to 5 dB gain reduction on energetic peaks'],
+      ['4. Integrated LUFS Normalize', 'Linear shift to -16.0 LUFS (+/- 0.5 LU)', 'Matches Apple Podcasts & Spotify speech loudness'],
+      ['5. True Peak Brickwall Limiter', '-1.0 dBTP ceiling (4x oversampled)', 'Catches stray laughs without audible pumping'],
+    ],
+  },
+  'youtube-audio-mastering-checklist': {
+    title: 'YouTube Loudness Penalty & One-Way Attenuation Reference',
+    caption: 'What YouTube Stats for Nerds reports at different uploaded Integrated LUFS levels',
+    headers: ['Uploaded Audio LUFS', 'YouTube Playback Gain', 'Viewer Perceived Impact'],
+    rows: [
+      ['-9.0 LUFS (Over-Compressed)', '-5.0 dB turned down', 'Sounds flat and fatiguing next to dynamic mixes'],
+      ['-14.0 LUFS / -1.0 dBTP', '0.0 dB (100% untouched)', 'Optimal punch, full dynamics, zero codec crunch'],
+      ['-16.0 LUFS (Podcast Stem)', '0.0 dB (NEVER boosted)', '2 dB quieter than -14 LUFS creator channels'],
+      ['-22.0 LUFS (Raw Camera Mic)', '0.0 dB (NEVER boosted)', '8 dB too quiet; high viewer drop-off on mobile'],
+      ['BGM Bed Under Voice', '-30 to -34 LUFS (-16 to -20 dB below voice)', 'Supports energy without masking 2-4 kHz consonants'],
+    ],
+  },
+  'acx-audiobook-compliance-troubleshooting': {
+    title: 'Audible / ACX Automated QC Pass/Fail Threshold Matrix',
+    caption: 'Every chapter file must satisfy all 4 checks simultaneously before upload',
+    headers: ['ACX Parameter', 'Passing Range', 'Typical Cause of Rejection'],
+    rows: [
+      ['Integrated / RMS Loudness', '-23.0 to -18.0 dB RMS (~-20 LUFS)', 'Whisper-quiet narration or podcast -14 LUFS preset'],
+      ['Maximum Peak Ceiling', 'No higher than -3.0 dB (aim -3.2 dBTP)', 'Single un-limited P/B plosive or mouth click'],
+      ['Noise Floor (Room Tone)', 'No louder than -60.0 dB', 'PC fan, refrigerator hum, or excessive makeup gain'],
+      ['Export Format & Silence', '44.1 kHz, 192 kbps CBR MP3, 0.5-1s head', 'VBR encoding or mismatched mono/stereo chapters'],
+    ],
+  },
+  'dynamic-range-lra-vs-loudness-war': {
+    title: 'Healthy Loudness Range (LRA) & Crest Factor by Genre',
+    caption: 'Preserving transient impact after streaming apps normalize tracks to -14 LUFS',
+    headers: ['Audio Genre / Format', 'Target LRA (LU)', 'Healthy Crest Factor (Peak - LUFS)'],
+    rows: [
+      ['Podcasts & Radio Commercials', '4 to 7 LU', '11 to 14 dB (steady speech clarity)'],
+      ['Pop / Hip-Hop / Modern Rock', '5 to 9 LU', '9 to 12 dB (punchy drums, strong chorus lift)'],
+      ['Club EDM / Festival Bass', '4 to 6 LU', '7 to 9 dB (intentional dense wall of energy)'],
+      ['Acoustic / Folk / Jazz', '9 to 14 LU', '13 to 16 dB (expressive natural micro-dynamics)'],
+      ['Classical / Streaming Cinema', '12 to 20 LU', '15 to 22 dB (wide theatrical headroom)'],
+    ],
+  },
+};
+
+const MISTAKES_BY_GUIDE: Record<string, string[]> = {
+  'itu-r-bs-1770-4-k-weighting-explained': [
+    'Comparing an ungated RMS reading against an ITU-R BS.1770-4 Integrated LUFS meter and wondering why they differ by 2 to 4 dB on spoken dialogue.',
+    'Measuring only a loud 10-second chorus loop instead of running full-program Integrated LUFS across the entire file.',
+  ],
+  'true-peak-intersample-clipping-guide': [
+    'Setting a DAW limiter output ceiling to -0.1 dBFS with oversampling disabled and assuming AAC/MP3 streaming encoders will stay below 0.0 dBTP.',
+    'Applying post-limiter EQ boosts or sample-rate conversion (48 kHz to 44.1 kHz) without re-checking True Peak afterward.',
+  ],
+  'podcast-vocal-chain-to-hit-16-lufs': [
+    'Pushing +12 dB of static makeup gain into a noisy home-office recording before applying an 80 Hz high-pass filter and subtractive EQ.',
+    'Skipping per-speaker leveling in a two-person interview so the louder host triggers the limiter while the quiet guest sits at -24 LUFS.',
+  ],
+  'youtube-audio-mastering-checklist': [
+    'Exporting raw Premiere Pro or DaVinci Resolve timelines at -23 LUFS broadcast defaults and expecting YouTube to turn them up to -14 LUFS.',
+    'Leaving background music beds at -18 LUFS right behind narration, forcing mobile listeners to strain for speech clarity.',
+  ],
+  'acx-audiobook-compliance-troubleshooting': [
+    'Running an aggressive hard noise gate that cuts room tone to digital -infinity dB between sentences, triggering human QC rejection.',
+    'Setting a limiter to -3.0 dBFS sample peak instead of -3.2 dBTP True Peak, letting 192 kbps MP3 encoding overshoot past -3.0 dB.',
+  ],
+  'dynamic-range-lra-vs-loudness-war': [
+    'Crushing a dynamic indie track to -6 LUFS only to watch Spotify turn it down by 8 dB so the chorus sounds smaller than a -12 LUFS master.',
+    'Chasing wide 15 LU orchestral dynamics inside a 45-second mobile TikTok voiceover where commuters cannot hear quiet syllables.',
+  ],
+};
+
+const DECK_CTA_BY_GUIDE: Record<string, { href: string; label: string }> = {
+  'itu-r-bs-1770-4-k-weighting-explained': {
+    href: '/?platform=ebu-r128-europe#lufs-deck',
+    label: 'Run Local ITU-1770-4 Analysis Now →',
+  },
+  'true-peak-intersample-clipping-guide': {
+    href: '/?platform=spotify-lufs#lufs-deck',
+    label: 'Inspect 4x True Peak Headroom Live →',
+  },
+  'podcast-vocal-chain-to-hit-16-lufs': {
+    href: '/?platform=apple-podcasts-lufs#lufs-deck',
+    label: 'Normalize Podcast WAV to -16 LUFS →',
+  },
+  'youtube-audio-mastering-checklist': {
+    href: '/?platform=youtube-lufs#lufs-deck',
+    label: 'Check Video Audio Against YouTube -14 LUFS →',
+  },
+  'acx-audiobook-compliance-troubleshooting': {
+    href: '/?platform=audible-acx-rms-lufs#lufs-deck',
+    label: 'Verify Chapter Against ACX Limits →',
+  },
+  'dynamic-range-lra-vs-loudness-war': {
+    href: '/?platform=spotify-lufs#lufs-deck',
+    label: 'Measure Track LRA & Dynamic Range →',
+  },
+};
+
+const workedTable = WORKED_TABLES[guide.slug];
+const pitfalls = MISTAKES_BY_GUIDE[guide.slug] || [];
+const deckCta = DECK_CTA_BY_GUIDE[guide.slug] || { href: guide.studioHref, label: guide.studioLabel };
+
+const partnerCards = guide.recommendedPartners
+  .map((slug) => SITE.defaultAffiliates.find((a) => a.slug === slug))
+  .filter((a): a is (typeof SITE.defaultAffiliates)[number] => Boolean(a));
+
+const relatedGuides = STANDARD_GUIDES.filter((g) => g.slug !== guide.slug).slice(0, 3);
+const relatedComparisons = COMPARISONS.slice(0, 3);
+const relatedPlatforms = PLATFORM_TARGETS.slice(0, 4);
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: guide.title,
+  description: guide.metaDesc,
+  url: canonical,
+  datePublished: '2026-12-14',
+  dateModified: '2026-12-14',
+  articleSection: guide.category,
+  author: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: { '@type': 'ImageObject', url: `${SITE.url}/og-cover.png` },
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Standards', item: `${SITE.url}/standards/` },
+    { '@type': 'ListItem', position: 3, name: guide.title, item: canonical },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: item.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={guide.metaTitle}
+  description={guide.metaDesc}
+  canonical={canonical}
+  pageType="standard_detail"
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <a href="/standards/" class="hover:underline" style="color: var(--muted, #575A5E);">Standards</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">{guide.category}</span>
+    </nav>
+
+    <header class="space-y-6" data-track-sec="standard_hero">
+      <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em]">
+        <span
+          class="px-2.5 py-1 rounded font-bold"
+          style="background: #121518; color: #20E67F; border: 1px solid #272B30;"
+        >
+          {guide.category}
+        </span>
+        <span style="color: var(--muted, #575A5E);">{guide.readMin} min read</span>
+        <span style="color: var(--muted, #575A5E);">ITU-R BS.1770-4 Verified</span>
+      </div>
+
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]" style="color: var(--ink, #252729);">
+        {guide.title}
+      </h1>
+
+      <!-- Front-Loaded Engineering TL;DR + Parameterized Deck CTA -->
+      <div
+        class="p-6 rounded-xl space-y-4"
+        style="background: #121518; border: 1px solid #2A2E33; border-left: 4px solid var(--accent, #FF5500); color: #F3F2EE;"
+      >
+        <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em]" style="color: #FF9F1C;">
+          Direct Engineering Takeaway (TL;DR)
+        </div>
+        <p class="text-sm sm:text-base leading-relaxed text-white">
+          {guide.tldr}
+        </p>
+        <div class="pt-1 flex flex-wrap items-center gap-3">
+          <a
+            href={deckCta.href}
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg font-mono text-xs font-bold uppercase tracking-wider transition"
+            style="background: var(--accent, #FF5500); color: #FFFFFF;"
+          >
+            {deckCta.label}
+          </a>
+          <a
+            href="#dsp-reference-table"
+            class="inline-flex items-center px-4 py-2.5 rounded-lg font-mono text-xs uppercase tracking-wider transition"
+            style="background: #22262B; border: 1px solid #3A3F47; color: #E6E5E0;"
+          >
+            DSP Table &darr;
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Structured Technical Sections -->
+    <div class="space-y-7" data-track-sec="standard_body">
+      {guide.sections.map((section, idx) => (
+        <section
+          class="p-6 sm:p-7 rounded-xl space-y-4"
+          style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+        >
+          <div class="flex items-baseline gap-3">
+            <span class="font-mono text-xs font-bold" style="color: var(--accent, #FF5500);">0{idx + 1}</span>
+            <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--ink, #252729);">
+              {section.heading}
+            </h2>
+          </div>
+
+          {section.paragraphs.map((para) => (
+            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--muted, #575A5E);">
+              {para}
+            </p>
+          ))}
+
+          {section.formula && (
+            <div
+              class="p-4 sm:p-5 rounded-lg overflow-x-auto"
+              style="background: #121518; border: 1px solid #272B30; border-left: 3px solid #20E67F;"
+            >
+              <div class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] mb-1.5" style="color: #20E67F;">
+                DSP Equation Reference
+              </div>
+              <code class="font-mono text-xs sm:text-sm block whitespace-pre-wrap text-white">
+                {section.formula}
+              </code>
+            </div>
+          )}
+
+          {section.bullets && section.bullets.length > 0 && (
+            <ul class="space-y-2.5 pt-1">
+              {section.bullets.map((bullet) => (
+                <li
+                  class="flex items-start gap-2.5 text-sm leading-relaxed p-3.5 rounded-lg"
+                  style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+                >
+                  <span class="font-mono text-xs font-bold mt-0.5 shrink-0" style="color: var(--accent, #FF5500);">&rsaquo;</span>
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+
+    <!-- Worked DSP / dB Reference Table -->
+    {workedTable && (
+      <section id="dsp-reference-table" class="space-y-4" data-track-sec="standard_dsp_table">
+        <div class="space-y-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent, #FF5500);">
+            Worked DSP / dB Reference Table
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--ink, #252729);">
+            {workedTable.title}
+          </h2>
+          <p class="text-xs sm:text-sm" style="color: var(--muted, #575A5E);">
+            {workedTable.caption}
+          </p>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+          <table class="w-full text-left border-collapse min-w-[580px] text-xs sm:text-sm">
+            <thead>
+              <tr style="background: #121518; color: #E6E5E0; border-bottom: 1px solid #272B30;">
+                <th class="py-3.5 px-4 font-mono text-[11px] uppercase tracking-wider">{workedTable.headers[0]}</th>
+                <th class="py-3.5 px-4 font-mono text-[11px] uppercase tracking-wider">{workedTable.headers[1]}</th>
+                <th class="py-3.5 px-4 font-mono text-[11px] uppercase tracking-wider">{workedTable.headers[2]}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {workedTable.rows.map((r) => (
+                <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+                  <td class="py-3.5 px-4 font-bold align-top" style="color: var(--ink, #252729);">{r[0]}</td>
+                  <td class="py-3.5 px-4 font-mono text-xs align-top font-semibold" style="color: var(--accent, #FF5500);">{r[1]}</td>
+                  <td class="py-3.5 px-4 align-top leading-relaxed" style="color: var(--muted, #575A5E);">{r[2]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <!-- Common Mastering Mistakes / When to Walk Away -->
+    <section
+      class="p-6 sm:p-7 rounded-xl space-y-4"
+      style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); border-left: 4px solid var(--accent, #FF5500);"
+      data-track-sec="standard_walkaway"
+    >
+      <div class="space-y-1">
+        <span class="font-mono text-[11px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent, #FF5500);">
+          Common Mastering Mistakes / When to Walk Away
+        </span>
+        <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+          Avoid Over-Processing Your Audio
+        </h2>
+      </div>
+
+      <p class="text-sm sm:text-base leading-relaxed font-medium" style="color: var(--ink, #252729);">
+        {guide.whoShouldSkip}
+      </p>
+
+      {pitfalls.length > 0 && (
+        <ul class="space-y-2.5">
+          {pitfalls.map((p, idx) => (
+            <li
+              class="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed p-3 rounded-lg"
+              style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC); color: var(--muted, #575A5E);"
+            >
+              <span class="font-mono text-[11px] font-bold shrink-0" style="color: var(--accent, #FF5500);">
+                PITFALL 0{idx + 1}
+              </span>
+              <span>{p}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <!-- Contextual FTC-Disclosed Pro-Audio Affiliate Cards -->
+    <section
+      class="p-6 sm:p-7 rounded-xl space-y-5"
+      style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+      data-track-sec="standard_partners"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4" style="border-bottom: 1px solid var(--border, #C5C3BC);">
+        <div class="space-y-1">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent, #FF5500);">
+            Vetted Studio Gear &amp; Recording Tools
+          </span>
+          <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+            Recommended Audio Partners for This Standard
+          </h2>
+        </div>
+        <a
+          href={deckCta.href}
+          class="font-mono text-xs font-bold hover:underline"
+          style="color: var(--accent, #FF5500);"
+        >
+          {deckCta.label}
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {partnerCards.map((partner, idx) => (
+          <div
+            class="p-5 rounded-lg flex flex-col justify-between gap-4"
+            style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC);"
+          >
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
+                <span
+                  class="px-2 py-0.5 rounded font-bold"
+                  style={
+                    idx === 0
+                      ? 'background: rgba(255, 85, 0, 0.14); color: var(--accent, #FF5500);'
+                      : 'background: #121518; color: #20E67F;'
+                  }
+                >
+                  {partner.badge}
+                </span>
+                <span style="color: var(--muted, #575A5E);">{partner.priceHint}</span>
+              </div>
+              <h3 class="text-base font-bold" style="color: var(--ink, #252729);">
+                {partner.name}
+              </h3>
+              <p class="text-xs leading-relaxed" style="color: var(--muted, #575A5E);">
+                {partner.desc}
+              </p>
+            </div>
+            <a
+              href={`/api/go?p=${partner.slug}&pos=standards_${guide.slug}`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="block w-full text-center px-4 py-2.5 rounded-lg font-mono text-xs font-bold uppercase tracking-wider transition"
+              style={
+                idx === 0
+                  ? 'background: var(--accent, #FF5500); color: #FFFFFF;'
+                  : 'background: #121518; color: #F3F2EE;'
+              }
+            >
+              {partner.ctaLabel}
+            </a>
+          </div>
+        ))}
+      </div>
+
+      <p class="text-[11px] leading-relaxed" style="color: var(--muted, #575A5E);">
+        FTC Affiliate Disclosure: LUFSDeck is independently operated. Outbound links routed through <code>/api/go</code> are affiliate links; if you purchase studio gear, mastering plugins, or recording software from Sweetwater, B&amp;H Pro Audio, Thomann, Plugin Boutique, or Riverside.fm, we may earn a referral commission at zero extra cost to you.
+      </p>
+    </section>
+
+    <!-- FAQs -->
+    <section class="space-y-4" data-track-sec="standard_faqs">
+      <h2 class="text-2xl sm:text-3xl font-bold" style="color: var(--ink, #252729);">
+        Frequently Asked Mastering Questions
+      </h2>
+      <div class="space-y-3">
+        {guide.faqs.map((faq) => (
+          <details
+            class="p-5 rounded-xl"
+            style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+            open
+          >
+            <summary class="cursor-pointer text-sm sm:text-base font-bold list-none" style="color: var(--ink, #252729);">
+              {faq.q}
+            </summary>
+            <p class="mt-2.5 text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+              {faq.a}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <!-- Continue Reading Cross-Links -->
+    <section class="pt-6 grid grid-cols-1 md:grid-cols-2 gap-6" style="border-top: 1px solid var(--border, #C5C3BC);">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">
+            More Engineering Standards
+          </h2>
+          <a href="/standards/" class="font-mono text-[11px] font-bold hover:underline" style="color: var(--accent, #FF5500);">
+            All {STANDARD_GUIDES.length} &rarr;
+          </a>
+        </div>
+        <div class="space-y-2">
+          {relatedGuides.map((r) => (
+            <a
+              href={`/standards/${r.slug}/`}
+              class="block p-3.5 rounded-lg transition"
+              style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+            >
+              <div class="font-mono text-[10px] uppercase tracking-wider font-bold" style="color: var(--accent, #FF5500);">
+                {r.category} · {r.readMin} min
+              </div>
+              <div class="text-sm font-semibold mt-0.5" style="color: var(--ink, #252729);">
+                {r.title}
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">
+            Related Comparisons &amp; Targets
+          </h2>
+          <a href="/compare/" class="font-mono text-[11px] font-bold hover:underline" style="color: var(--accent, #FF5500);">
+            All {COMPARISONS.length} &rarr;
+          </a>
+        </div>
+        <div class="space-y-2">
+          {relatedComparisons.map((c) => (
+            <a
+              href={`/compare/${c.slug}/`}
+              class="block p-3.5 rounded-lg transition"
+              style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+            >
+              <div class="font-mono text-[10px] uppercase tracking-wider font-bold" style="color: var(--ink, #252729);">
+                {c.leftName} vs {c.rightName}
+              </div>
+              <div class="text-sm font-medium mt-0.5" style="color: var(--muted, #575A5E);">
+                {c.verdictBadge}
+              </div>
+            </a>
+          ))}
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
+          {relatedPlatforms.map((p) => (
+            <a
+              href={`/platforms/${p.slug}/`}
+              class="px-2.5 py-1 rounded"
+              style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+            >
+              {p.shortName} ({p.targetLufs} LUFS)
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

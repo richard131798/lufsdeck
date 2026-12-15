@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const title = 'Terms of Service & Pro Pack License | LUFSDeck';
+const description =
+  'Terms of Service for LUFSDeck (lufsdeck.com): free browser-local ITU-1770 metering, $29 Broadcast Master Pack license, 14-day refund rules, and MCP fair use.';
+const canonical = `${SITE.url}/terms/`;
+const effectiveDate = 'December 14, 2026';
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Terms of Service', item: canonical },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="terms"
+  jsonLd={breadcrumbLd}
+>
+  <article class="mx-auto max-w-3xl px-4 sm:px-6 py-10 sm:py-14 space-y-8 text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">Terms of Service</span>
+    </nav>
+
+    <header class="pb-6 space-y-2" style="border-bottom: 1px solid var(--border, #C5C3BC);">
+      <p class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+        Legal Agreement
+      </p>
+      <h1 class="text-3xl sm:text-4xl font-bold" style="color: var(--ink, #252729);">
+        Terms of Service
+      </h1>
+      <p class="font-mono text-xs" style="color: var(--muted, #575A5E);">
+        Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})
+      </p>
+    </header>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">1. Acceptance of Terms</h2>
+      <p>
+        By accessing or using {SITE.name} (<strong style="color: var(--ink, #252729);">{SITE.domain}</strong>) or purchasing the {SITE.productName}, you agree to these Terms of Service along with our{' '}
+        <a href="/privacy/" class="font-semibold underline" style="color: var(--accent, #FF5500);">Privacy Policy</a> and{' '}
+        <a href="/refund/" class="font-semibold underline" style="color: var(--accent, #FF5500);">14-Day Refund Policy</a>. If you do not agree, discontinue use of the site immediately.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">2. Service Description &amp; Broadcast Master Pack License</h2>
+      <p>
+        {SITE.name} provides free browser-local ITU-R BS.1770-4 loudness metering, 4x oversampled True Peak analysis, platform target guides, and technical comparisons with zero server audio uploads. You can evaluate all metering and sample capabilities prior to purchase.
+      </p>
+      <p>
+        Purchasing the <strong style="color: var(--ink, #252729);">{SITE.productName} ({SITE.priceDisplay} USD one-time)</strong> grants a personal or single-studio, non-exclusive, non-transferable license to unlock unlimited local normalized WAV mastering and pro export utilities inside your browser. You retain 100% ownership and copyright of all audio files you process or export. You may not resell, sublicense, redistribute unlock codes, or clone {SITE.name} software or datasets as a competing product.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">3. Pricing, Payment &amp; Digital Delivery</h2>
+      <p>
+        The {SITE.productName} is billed as a single one-time payment of <strong style="color: var(--ink, #252729);">{SITE.priceDisplay} USD</strong> (plus any applicable sales tax or VAT calculated by our authorized payment processor). There are <strong style="color: var(--ink, #252729);">no recurring subscriptions</strong> or automatic renewals. Immediately upon payment confirmation, your unlock code activates in your browser and is delivered to your checkout email address.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">4. Refund &amp; Cancellation Policy</h2>
+      <p>
+        If the {SITE.priceDisplay} Broadcast Master Pack does not meet your studio requirements, you may request a full refund within <strong style="color: var(--ink, #252729);">14 calendar days</strong> of your purchase date by emailing{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a> with your Order ID or checkout email. Approved refunds are returned to your original payment method within 3 to 5 business days, and the associated unlock code is deactivated. Because there is no recurring billing, no subscription cancellation is required. Review our full{' '}
+        <a href="/refund/" class="font-semibold underline" style="color: var(--accent, #FF5500);">14-Day Refund Policy</a>.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">5. Acceptable Use, Read-Only MCP Fair Use &amp; Breach Handling</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>Do not share, publish, or resell unlock codes, or submit fraudulent chargebacks after receiving valid digital delivery.</li>
+        <li>Do not abuse or circumvent rate limits on our read-only <code class="font-mono text-xs">/mcp</code> JSON-RPC endpoint (30 requests/minute/IP) or attempt automated scraping of backend endpoints.</li>
+        <li>In cases of confirmed payment fraud, unlock-code redistribution, or endpoint abuse, {SITE.name} may suspend or permanently revoke the affected unlock code and restrict automated access. Appeals may be emailed to{' '}
+          <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a> within 14 days.</li>
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">6. Broadcast QC Disclaimer, Affiliate Disclosure &amp; Liability</h2>
+      <p>
+        <strong style="color: var(--ink, #252729);">Audio Engineering Disclaimer:</strong> While {SITE.name} implements ITU-R BS.1770-4 K-weighting and 4x True Peak analysis, individual broadcast networks, streaming ingest pipelines, and hardware QC servers may enforce station-specific dialogue-gating or codec rules. You remain responsible for final quality-control review of all audio deliverables prior to commercial release or broadcast air.
+      </p>
+      <p>
+        <strong style="color: var(--ink, #252729);">FTC Affiliate Disclosure:</strong> Outbound pro-audio gear and plugin links routed through <code class="font-mono text-xs">/api/go</code> are marked <code class="font-mono text-xs">rel="sponsored nofollow noopener"</code> and may earn {SITE.name} a referral commission at zero extra cost to you.
+      </p>
+      <p>
+        <strong style="color: var(--ink, #252729);">"AS IS" Warranty &amp; Cap:</strong> To the maximum extent permitted by law, {SITE.name} is provided "AS IS" and "AS AVAILABLE" without implied warranties of merchantability or fitness for a particular purpose. Total aggregate liability for any claim arising from paid use shall not exceed the {SITE.priceDisplay} USD amount paid by you for the {SITE.productName}.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

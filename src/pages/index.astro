@@ -1,0 +1,367 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LufsHardwareDeck from '../components/LufsHardwareDeck.astro';
+import { PLATFORM_TARGETS, COMPARISONS, STANDARD_GUIDES } from '../data/audio';
+import { SITE } from '../config/site';
+import { buildHomeJsonLd } from '../lib/home-schema';
+
+const homeFaqs = [
+  {
+    q: 'Does LUFSDeck upload my unreleased audio files to a cloud server?',
+    a: 'Never. All ITU-R BS.1770-4 K-weighting filters, 400ms dual-gated loudness math, 4x cubic Hermite True Peak checks, 16/24-bit WAV normalization, and PDF-1.4 compliance reports execute strictly inside your browser RAM with zero server transmission.',
+  },
+  {
+    q: 'What LUFS and True Peak targets should I hit for Spotify, YouTube, and Podcasts?',
+    a: 'Spotify and YouTube normalize around -14.0 LUFS with a -1.0 dBTP True Peak ceiling (YouTube never boosts quiet uploads). Apple Podcasts targets -16.0 LUFS (-1.0 dBTP), Audible ACX requires -23 to -18 dB RMS (~-20 LUFS) with strict -3.0 dB peaks, and European EBU R128 broadcast mandates -23.0 LUFS (+/- 0.5 LU).',
+  },
+  {
+    q: 'How does the RAW / NORM A/B button work during playback?',
+    a: 'Clicking RAW / NORM applies the exact linear playback shift the selected platform will apply to your track (for example -6.6 dB attenuation on a loud -7.4 LUFS EDM master on Spotify, or 0.0 dB no-boost on YouTube for quiet tracks) in real time via WebAudio.',
+  },
+  {
+    q: 'What is included in the $29 one-time Broadcast Master Pack?',
+    a: 'Live ITU-R BS.1770-4 metering across all 10 platforms, 16:9 PNG cards, 9:15 Pins, JSON, and Markdown tables are free forever. The $29 one-time pack unlocks unlimited 16-bit and 24-bit TPDF-dithered normalized WAV exports with brickwall True Peak limiting plus 10-platform PDF-1.4 compliance certificates.',
+  },
+];
+
+const homeJsonLd = [
+  ...buildHomeJsonLd(),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: SITE.name,
+    url: `${SITE.url}/`,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any (Browser-Based)',
+    description: SITE.description,
+    offers: {
+      '@type': 'Offer',
+      price: '0.00',
+      priceCurrency: 'USD',
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: homeFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const gearPartners = [
+  {
+    slug: 'sweetwater',
+    pos: 'home_gear',
+    badge: 'US Studio Flagship',
+    name: 'Sweetwater Studio Gear',
+    desc: 'Shure SM7B, Rode PodMic, Focusrite Scarlett 4th Gen, and calibrated studio monitors backed by a 2-year warranty.',
+    cta: 'Check Gear at Sweetwater ->',
+  },
+  {
+    slug: 'thomann',
+    pos: 'home_gear',
+    badge: 'EU / Global Pricing',
+    name: 'Thomann Pro Audio',
+    desc: 'European broadcast and mastering hardware superstore with 3-year warranty on microphones, preamps, and acoustic treatment.',
+    cta: 'Browse Thomann EU ->',
+  },
+  {
+    slug: 'pluginboutique',
+    pos: 'home_plugins',
+    badge: 'DAW Limiters & Meters',
+    name: 'Plugin Boutique',
+    desc: 'Authorized licenses for FabFilter Pro-L 2, iZotope Ozone, and Youlean Loudness Meter Pro for inside-DAW mixing.',
+    cta: 'Explore Mastering Plugins ->',
+  },
+];
+---
+
+<BaseLayout
+  title="LUFSDeck: Browser LUFS Meter and Mastering Deck"
+  description={SITE.description}
+  canonicalPath="/"
+  lang="en"
+  hreflangs={{ en: '/', de: '/de/', ja: '/ja/' }}
+  jsonLd={homeJsonLd}
+  hideNextSteps={true}
+>
+  <!-- Compact Studio Title Strip (keeps full Hardware Deck above the fold on 1440px & 390px) -->
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-2.5 sm:pt-4 pb-0.5 flex flex-wrap items-baseline justify-between gap-2">
+    <h1 class="text-base sm:text-xl font-bold tracking-tight" style="color:var(--ink)">
+      Browser-Local ITU-1770 LUFS Loudness Meter
+    </h1>
+    <p class="font-mono text-[10px] sm:text-xs" style="color:var(--ink-muted)">
+      Zero file uploads · Spotify, YouTube, Apple Podcasts, ACX &amp; EBU R128
+    </p>
+  </div>
+
+  <!-- Primary Above-the-Fold Tactile Hardware Deck -->
+  <LufsHardwareDeck lang="en" initialPlatform="spotify" />
+
+  <!-- Below Fold Editorial & Reference Sections -->
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-8 sm:pt-12 space-y-10 sm:space-y-12">
+    <!-- 1. Front-Loaded 3-Line ITU-R BS.1770-4 DSP Methodology Proof -->
+    <section data-track-sec="dsp_methodology" class="ui-card p-5 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+          DSP Verification · ITU-R BS.1770-4 &amp; EBU Tech 3342
+        </span>
+        <span class="font-mono text-[10px] font-semibold" style="color:var(--ink-muted)">
+          44.1 / 48 / 96 kHz Sample-Rate-Aware
+        </span>
+      </div>
+      <h2 class="text-lg sm:text-xl font-bold tracking-tight" style="color:var(--ink)">
+        How LUFSDeck Measures Loudness Locally in Browser RAM
+      </h2>
+      <div class="space-y-2 text-sm leading-relaxed" style="color:#3A3D41">
+        <p>
+          <strong>1. Two-Stage K-Weighting Filter:</strong> Every channel passes through a sample-rate-calibrated acoustic high-shelf (+4.0 dB above 1.68 kHz) followed by a second-order RLB high-pass filter (38 Hz) so sub-bass rumble does not distort perceived speech or music loudness.
+        </p>
+        <p>
+          <strong>2. Dual-Gated 400ms Integration &amp; LRA:</strong> 400ms blocks with 75% overlap (100ms step) pass an absolute gate at -70 LUFS and a relative gate at -10 LU below the ungated mean, while 3-second sliding windows calculate Loudness Range (10th to 95th percentile).
+        </p>
+        <p>
+          <strong>3. 4x Oversampled True Peak (dBTP):</strong> Cubic Hermite interpolation evaluates inter-sample waveform arches between every digital sample so you catch AAC/Ogg/MP3 codec clipping before uploading, with zero bytes ever leaving your computer.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. 10-Platform Loudness Reference Table -->
+    <section data-track-sec="platform_targets" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            2026 Delivery Specs
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            10 Streaming, Podcast &amp; Broadcast LUFS Targets
+          </h2>
+        </div>
+        <a href="/platforms/" class="keycap !py-1.5 !px-3 !text-[10.5px]">
+          All 10 Platform Guides -&gt;
+        </a>
+      </div>
+
+      <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b font-mono text-[10px] uppercase tracking-wider" style="background:rgba(0,0,0,0.04);border-color:#C5C3BC;color:var(--ink-muted)">
+                <th class="py-3 px-4">Platform</th>
+                <th class="py-3 px-3">Target LUFS</th>
+                <th class="py-3 px-3">Tolerance</th>
+                <th class="py-3 px-3">Max True Peak</th>
+                <th class="py-3 px-3 hidden sm:table-cell">Boosts Quiet?</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color:rgba(37,39,41,0.12)">
+              {PLATFORM_TARGETS.map((plat) => (
+                <tr class="hover:bg-white/40 transition-colors">
+                  <td class="py-2.5 px-4 font-semibold" style="color:var(--ink)">
+                    <a href={`/platforms/${plat.slug}/`} class="hover:text-[#FF5500] underline-offset-2 hover:underline">
+                      {plat.name}
+                    </a>
+                  </td>
+                  <td class="py-2.5 px-3 font-mono font-bold tabular-nums" style="color:var(--orange)">
+                    {plat.targetLufs.toFixed(1)} LUFS
+                  </td>
+                  <td class="py-2.5 px-3 font-mono tabular-nums" style="color:var(--ink-muted)">
+                    +/- {plat.toleranceLu.toFixed(1)} LU
+                  </td>
+                  <td class="py-2.5 px-3 font-mono font-semibold tabular-nums" style="color:var(--ink)">
+                    {plat.maxTruePeakDb.toFixed(1)} dBTP
+                  </td>
+                  <td class="py-2.5 px-3 font-mono text-xs hidden sm:table-cell" style="color:var(--ink-muted)">
+                    {plat.turnsUpQuiet ? 'Yes (Soft Limiter)' : 'No (One-Way Down)'}
+                  </td>
+                  <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                    <a
+                      href={`/?platform=${plat.slug}#lufs-deck`}
+                      class="font-mono text-[11px] font-bold hover:underline"
+                      style="color:var(--ink)"
+                    >
+                      Load Preset
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Honest "Who Should Skip Browser Metering" Callout -->
+    <section
+      data-track-sec="who_should_skip"
+      class="rounded-xl border p-5 sm:p-6 space-y-2.5"
+      style="background:#171A1D;border-color:#2D3238;color:#E7F2F5"
+    >
+      <div class="inline-flex items-center gap-2 font-mono text-[10px] font-bold tracking-[0.14em] uppercase text-[#FF9F1C]">
+        <span class="led on-amber"></span>
+        <span>When to Walk Away · Honest Fit Check</span>
+      </div>
+      <h2 class="text-lg sm:text-xl font-bold text-white">
+        Who Should Skip Browser Metering
+      </h2>
+      <ul class="space-y-2 text-xs sm:text-sm leading-relaxed text-[#C4D0D5]">
+        <li>
+          <strong class="text-white">Dolby Atmos 7.1.4 &amp; Theatrical Re-Recording Mixers:</strong> Browser WebAudio targets stereo and mono deliverables; multi-channel surround post-houses need dedicated hardware or DAW meters like the TC Electronic Clarity M or Nugen VisLM-H.
+        </li>
+        <li>
+          <strong class="text-white">Echoey Remote Recordings Needing AI Speech Rescue:</strong> LUFSDeck handles precision loudness measurement, transparent gain trim, and brickwall True Peak limiting, not spectral de-reverb or room hum removal (use Auphonic or iZotope RX first).
+        </li>
+        <li>
+          <strong class="text-white">Live Real-Time Mix Bus Metering Inside Your DAW:</strong> If you need continuous metering while adjusting compressor thresholds inside Logic, Pro Tools, or Ableton, insert a native VST/AU plugin like Youlean Loudness Meter Pro or FabFilter Pro-L 2 directly on your master bus.
+        </li>
+      </ul>
+    </section>
+
+    <!-- 4. 6 Comparison Cards -->
+    <section data-track-sec="compare_cards" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            Head-to-Head Breakdowns
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            Compare Loudness Tools, Standards &amp; Mics
+          </h2>
+        </div>
+        <a href="/compare/" class="keycap !py-1.5 !px-3 !text-[10.5px]">
+          View All Comparisons -&gt;
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {COMPARISONS.map((cmp) => (
+          <a href={`/compare/${cmp.slug}/`} class="ui-card p-4 flex flex-col justify-between gap-3 no-underline group">
+            <div class="space-y-2">
+              <div class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--orange)">
+                {cmp.leftName} vs {cmp.rightName}
+              </div>
+              <h3 class="text-sm sm:text-base font-bold leading-snug group-hover:text-[#FF5500] transition-colors" style="color:var(--ink)">
+                {cmp.title}
+              </h3>
+              <p class="text-xs leading-relaxed line-clamp-3" style="color:var(--ink-muted)">
+                {cmp.winnerSummary}
+              </p>
+            </div>
+            <div class="font-mono text-[10.5px] font-bold pt-2 border-t flex items-center justify-between" style="border-color:rgba(37,39,41,0.12);color:var(--ink)">
+              <span>Read Verdict</span>
+              <span style="color:var(--orange)">-&gt;</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 5. 6 Standards Guides -->
+    <section data-track-sec="standards_guides" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            Audio Engineering Library
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            Mastering &amp; Loudness Standards Guides
+          </h2>
+        </div>
+        <a href="/standards/" class="keycap !py-1.5 !px-3 !text-[10.5px]">
+          All Standards Guides -&gt;
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {STANDARD_GUIDES.map((guide) => (
+          <a href={`/standards/${guide.slug}/`} class="ui-card p-4 flex flex-col justify-between gap-3 no-underline group">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-wider" style="color:var(--ink-muted)">
+                <span style="color:var(--orange)">{guide.category}</span>
+                <span>{guide.readMin} MIN READ</span>
+              </div>
+              <h3 class="text-sm sm:text-base font-bold leading-snug group-hover:text-[#FF5500] transition-colors" style="color:var(--ink)">
+                {guide.title}
+              </h3>
+              <p class="text-xs leading-relaxed line-clamp-3" style="color:var(--ink-muted)">
+                {guide.tldr}
+              </p>
+            </div>
+            <div class="font-mono text-[10.5px] font-bold pt-2 border-t flex items-center justify-between" style="border-color:rgba(37,39,41,0.12);color:var(--ink)">
+              <span>Open Guide</span>
+              <span style="color:var(--orange)">-&gt;</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 6. FTC-Disclosed Contextual Pro-Audio Affiliate Gear Strip -->
+    <section data-track-sec="studio_gear_affiliates" class="ui-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            Verified Studio Hardware &amp; DAW Tools
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            Clean Capture Before You Meter
+          </h2>
+        </div>
+        <span class="font-mono text-[9.5px] px-2 py-1 rounded border" style="background:rgba(0,0,0,0.04);border-color:#C5C3BC;color:var(--ink-muted)">
+          FTC Disclosure: Partner links may earn a referral commission at zero extra cost.
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {gearPartners.map((partner) => (
+          <div class="rounded-lg border p-4 flex flex-col justify-between gap-3" style="background:rgba(255,255,255,0.48);border-color:#C5C3BC">
+            <div class="space-y-1.5">
+              <span class="inline-block font-mono text-[9.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style="background:rgba(255,85,0,0.12);color:var(--orange)">
+                {partner.badge}
+              </span>
+              <h3 class="text-sm font-bold" style="color:var(--ink)">{partner.name}</h3>
+              <p class="text-xs leading-relaxed" style="color:var(--ink-muted)">{partner.desc}</p>
+            </div>
+            <a
+              href={`/api/go?p=${partner.slug}&pos=${partner.pos}`}
+              rel="sponsored nofollow noopener"
+              target="_blank"
+              class="keycap dark w-full !py-2 !text-[10.5px]"
+            >
+              {partner.cta}
+            </a>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 7. Home Engineering FAQ -->
+    <section data-track-sec="home_faq" class="ui-card p-5 sm:p-6 space-y-4">
+      <div>
+        <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+          Loudness Metering FAQ
+        </span>
+        <h2 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+          Frequently Asked Questions About LUFSDeck
+        </h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {homeFaqs.map((item) => (
+          <details class="rounded-lg border p-4" style="background:rgba(255,255,255,0.52);border-color:#C5C3BC" open>
+            <summary class="cursor-pointer font-bold text-xs sm:text-sm list-none flex items-center justify-between gap-2" style="color:var(--ink)">
+              <span>{item.q}</span>
+              <span class="faq-icon font-mono text-xs shrink-0" style="color:var(--orange)" aria-hidden="true"></span>
+            </summary>
+            <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-muted)">
+              {item.a}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

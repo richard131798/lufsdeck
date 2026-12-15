@@ -1,0 +1,90 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const title = 'Page Not Found (404) | LUFSDeck';
+const description =
+  'The requested LUFSDeck page could not be found. Return to the browser-local ITU-1770 loudness meter, platform targets, comparisons, or mastering standards.';
+---
+
+<BaseLayout title={title} description={description} noindex={true} pageType="404">
+  <section class="mx-auto max-w-3xl px-4 sm:px-6 py-16 sm:py-24 space-y-8 text-center">
+    <div
+      class="mx-auto max-w-xl p-6 sm:p-8 rounded-xl space-y-4"
+      style="background: #121518; border: 1px solid #272B30; color: #F3F2EE;"
+    >
+      <div class="font-mono text-xs font-bold uppercase tracking-[0.18em]" style="color: #FF9F1C;">
+        SIGNAL LOST · HTTP 404
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold text-white">
+        No Audio Signal on This Route
+      </h1>
+      <p class="text-sm leading-relaxed" style="color: #B4B7BC;">
+        The page you requested moved or does not exist on {SITE.domain}. Jump straight back to the browser-local ITU-R BS.1770-4 meter or one of our core engineering hubs below.
+      </p>
+      <div class="pt-2">
+        <a
+          href="/"
+          class="inline-flex items-center justify-center px-6 py-3 rounded-lg font-mono text-xs font-bold uppercase tracking-wider transition"
+          style="background: var(--accent, #FF5500); color: #FFFFFF;"
+        >
+          Launch LUFS Hardware Deck &rarr;
+        </a>
+      </div>
+    </div>
+
+    <nav aria-label="Core LUFSDeck pages" class="flex flex-wrap items-center justify-center gap-3 font-mono text-xs">
+      <a
+        href="/"
+        class="px-4 py-2.5 rounded-lg font-semibold transition"
+        style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+      >
+        Home / Meter
+      </a>
+      <a
+        href="/platforms/"
+        class="px-4 py-2.5 rounded-lg font-semibold transition"
+        style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+      >
+        10 Platforms
+      </a>
+      <a
+        href="/compare/"
+        class="px-4 py-2.5 rounded-lg font-semibold transition"
+        style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+      >
+        Comparisons
+      </a>
+      <a
+        href="/standards/"
+        class="px-4 py-2.5 rounded-lg font-semibold transition"
+        style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);"
+      >
+        Standards Guides
+      </a>
+      <a
+        href="/pricing/"
+        class="px-4 py-2.5 rounded-lg font-bold transition"
+        style="background: var(--surface, #F3F2EE); border: 1px solid var(--accent, #FF5500); color: var(--accent, #FF5500);"
+      >
+        Pro Pack ({SITE.priceDisplay})
+      </a>
+    </nav>
+  </section>
+
+  <script is:inline>
+    (function () {
+      try {
+        var n = Number(sessionStorage.getItem('_404_cnt') || '0');
+        if (n >= 5) return;
+        sessionStorage.setItem('_404_cnt', String(n + 1));
+      } catch (e) {}
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({ type: 'not_found', path: location.pathname }),
+      }).catch(function () {});
+    })();
+  </script>
+</BaseLayout>

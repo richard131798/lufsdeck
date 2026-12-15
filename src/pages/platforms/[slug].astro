@@ -1,0 +1,904 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { PLATFORM_TARGETS, type PlatformTarget } from '../../data/audio';
+
+export function getStaticPaths() {
+  return PLATFORM_TARGETS.map((platform) => ({
+    params: { slug: platform.slug },
+    props: { platform },
+  }));
+}
+
+interface Props {
+  platform: PlatformTarget;
+}
+
+const { platform } = Astro.props;
+const lufsUnit = platform.id === 'netflix' || platform.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+const pageTitle = platform.metaTitle;
+const pageDesc = platform.metaDesc;
+const canonical = `${SITE.url}/platforms/${platform.slug}/`;
+
+const FFMPEG_LRA_BY_ID: Record<string, number> = {
+  spotify: 7,
+  youtube: 7,
+  apple_podcasts: 6,
+  apple_music: 9,
+  tiktok: 5,
+  twitch: 6,
+  acx: 5,
+  netflix: 14,
+  ebu_r128: 11,
+  atsc_a85: 11,
+};
+
+const CODEC_BENCHMARKS_BY_ID: Record<string, string[]> = {
+  spotify: [
+    'Ogg Vorbis 96-320 kbps (desktop/mobile) and AAC 128-256 kbps (web player) add +0.4 to +1.2 dB inter-sample peak overshoot on dense mixes.',
+    'Keep True Peak <= -1.0 dBTP for -14 LUFS dynamic tracks, or -2.0 dBTP for hot masters louder than -11 LUFS.',
+    'Deliver uncompressed 24-bit / 44.1 kHz or 48 kHz WAV to aggregators so ReplayGain loudness scanning never reads lossy artifacts.',
+  ],
+  youtube: [
+    'Opus 128-160 kbps (desktop/Android) and AAC-LC 128 kbps (iOS) require -1.0 dBTP ceiling to prevent sibilance crunch.',
+    'Strictly one-way attenuation: uploads louder than -14.0 LUFS are turned down, while -22 LUFS camera audio is never boosted.',
+    'Check Stats for Nerds after upload: aim for "Content loudness 0.0 dB" to -1.0 dB for consistent viewer playback.',
+  ],
+  apple_podcasts: [
+    'AAC-LC or MP3 96-192 kbps mono/stereo feeds hold clean voice clarity when peaks stay strictly below -1.0 dBTP.',
+    'Target -16.0 LUFS Integrated (+/- 1.0 LU) with 4-8 LU Loudness Range so car and AirPods listeners avoid volume riding.',
+    'High-pass narration at 80 Hz before loudness measurement so sub-bass desk bumps never skew K-weighted meters.',
+  ],
+  apple_music: [
+    'Apple Digital Masters (AAC 256 kbps + ALAC 24-bit Lossless) enforces strict zero inter-sample clipping at -1.0 dBTP.',
+    'Sound Check normalizes album and playlist playback around -16.0 LUFS linearly without altering your master bus compression.',
+    'Submit 24-bit PCM WAV (44.1 / 48 / 96 kHz) with zero consecutive clipped samples for clean lossless encoding.',
+  ],
+  tiktok: [
+    'Mobile AAC 96-128 kbps re-encoding and tiny smartphone speakers punish muddy 60-120 Hz bass buildup.',
+    'Target -14.0 LUFS Integrated with tight 4-6 LU Loudness Range and -1.0 dBTP ceiling so hooks stay legible in noisy feeds.',
+    'Park background music beds 16 to 20 dB beneath spoken voice (-30 to -34 LUFS) to preserve 2-4 kHz consonant punch.',
+  ],
+  twitch: [
+    'OBS Studio live AAC 160-320 kbps broadcast streams have zero offline loudness pass; limiting must happen live.',
+    'Calibrate voice chain to -16.0 LUFS with a -1.5 dBTP brickwall limiter so sudden reactions never clip viewer headphones.',
+    'Keep game audio ducked 12 to 18 dB below microphone level (-28 to -32 LUFS) for clean commentary separation.',
+  ],
+  acx: [
+    'Audible ACX enforces 3 automated rejection gates simultaneously: -23 to -18 dB RMS, max -3.0 dB peak, and <= -60 dB noise floor.',
+    'Export 44.1 kHz 192 kbps CBR MP3 (mono recommended) with a -3.2 dBTP limiter ceiling so MP3 encoding never overshoots -3.0 dB.',
+    'Maintain 0.5-1.0 s natural room tone at chapter head and 1-5 s at chapter tail (never digital -infinity silence).',
+  ],
+  netflix: [
+    'Netflix printmasters require -27.0 LKFS (+/- 2.0 LU) dialogue-gated loudness and a strict -2.0 dBTP maximum True Peak.',
+    'Preserve wide theatrical 10-18 LU Loudness Range while ensuring whisper-quiet dialogue remains intelligible on home TVs.',
+    'Deliver 48 kHz / 24-bit uncompressed broadcast WAV locked to picture frame rate and timecode.',
+  ],
+  ebu_r128: [
+    'European broadcast ingest (ARD, ZDF, ORF, SRF, BBC, France TV) mandates -23.0 LUFS (+/- 0.5 LU) and max -1.0 dBTP.',
+    'Maximum Short-Term (3s) loudness is often capped at -18.0 LUFS (+5 LU above target) for commercial advertising spots.',
+    'Deliver 48 kHz / 24-bit PCM WAV accompanied by an ITU-R BS.1770-4 compliance report before station QC ingest.',
+  ],
+  atsc_a85: [
+    'US FCC CALM Act mandates -24.0 LKFS (+/- 2.0 LU) anchor loudness and a strict -2.0 dBTP True Peak ceiling.',
+    'Notice the 1.0 dB stricter peak ceiling compared to European EBU R128 (-2.0 dBTP vs -1.0 dBTP).',
+    'Deliver 48 kHz / 24-bit PCM WAV verified across every 15s and 30s spot before Extreme Reach or network upload.',
+  ],
+};
+
+const CALC_DEFAULTS_BY_ID: Record<string, { lufs: number; tp: number }> = {
+  spotify: { lufs: -11.5, tp: -1.2 },
+  youtube: { lufs: -11.5, tp: -1.2 },
+  tiktok: { lufs: -11.5, tp: -1.2 },
+  apple_podcasts: { lufs: -14.5, tp: -1.2 },
+  apple_music: { lufs: -13.5, tp: -1.2 },
+  twitch: { lufs: -14.5, tp: -1.6 },
+  acx: { lufs: -21.5, tp: -3.5 },
+  netflix: { lufs: -25.0, tp: -2.2 },
+  ebu_r128: { lufs: -21.0, tp: -1.8 },
+  atsc_a85: { lufs: -21.0, tp: -2.2 },
+};
+
+const calcDefault = CALC_DEFAULTS_BY_ID[platform.id] || { lufs: -11.5, tp: -1.2 };
+const isAcxPlatform = platform.id === 'acx';
+const ffmpegLra = FFMPEG_LRA_BY_ID[platform.id] || 7;
+const ffmpegTpTarget = isAcxPlatform ? -3.2 : platform.maxTruePeakDb;
+const ffmpegOutFlags = isAcxPlatform
+  ? `-ar 44100 -ac 1 -c:a libmp3lame -b:a 192k ${platform.slug}-acx-192k.mp3`
+  : `-ar 48000 -c:a pcm_s24le ${platform.slug}-24bit.wav`;
+const codecBenchmarks = CODEC_BENCHMARKS_BY_ID[platform.id] || CODEC_BENCHMARKS_BY_ID.spotify;
+const ffmpegPlatformCmd = `# Pass 1: Measure ${platform.shortName} ITU-R BS.1770-4 stats
+ffmpeg -i input.wav -af "loudnorm=I=${platform.targetLufs.toFixed(1)}:TP=${ffmpegTpTarget.toFixed(1)}:LRA=${ffmpegLra}:print_format=json" -f null -
+
+# Pass 2: Linear two-pass ${platform.shortName} normalize (live-synced with your inputs)
+ffmpeg -i input.wav -af "loudnorm=I=${platform.targetLufs.toFixed(1)}:TP=${ffmpegTpTarget.toFixed(1)}:LRA=${ffmpegLra}:measured_I=${calcDefault.lufs.toFixed(1)}:measured_TP=${calcDefault.tp.toFixed(1)}:measured_LRA=${ffmpegLra.toFixed(1)}:measured_thresh=${(calcDefault.lufs - 10).toFixed(1)}:offset=0.0:linear=true" ${ffmpegOutFlags}`;
+
+const simulationRows = isAcxPlatform
+  ? [
+      { label: 'Hot Club / EDM Master', lufs: -7.4, peak: 0.2 },
+      { label: 'Streaming Balanced Master', lufs: -14.0, peak: -1.0 },
+      { label: 'Podcast / Voice Master', lufs: -16.0, peak: -1.5 },
+      { label: 'ACX Audiobook Master', lufs: -20.0, peak: -3.2 },
+      { label: 'Quiet Unprocessed Voice', lufs: -25.5, peak: -7.5 },
+    ]
+  : [
+      { label: 'Hot Club / EDM Master', lufs: -7.4, peak: 0.2 },
+      { label: 'Loud Pop / Rock Master', lufs: -10.5, peak: -0.4 },
+      { label: 'Streaming Balanced Master', lufs: -14.0, peak: -1.0 },
+      { label: 'Podcast / Voice Master', lufs: -16.0, peak: -1.5 },
+      { label: 'Broadcast EBU / TV Master', lufs: -23.0, peak: -2.0 },
+    ];
+
+const LRA_MAP: Record<string, { range: string; targetCrest: string; steps: string[] }> = {
+  spotify: {
+    range: '5 to 9 LU',
+    targetCrest: '10 to 13 dB',
+    steps: [
+      'Set your final true-peak brickwall limiter ceiling to -1.0 dBTP (or -2.0 dBTP if your master runs hotter than -11 LUFS).',
+      'Check Integrated loudness over the full track; Spotify Normal mode turns tracks louder than -14.0 LUFS down cleanly without extra compression.',
+      'Audition your chorus at -14.0 LUFS against reference tracks so transient punch survives linear attenuation.',
+      'Export 24-bit / 44.1 kHz or 48 kHz lossless WAV for distributor ingest so Ogg Vorbis and AAC encoders start from clean headroom.',
+    ],
+  },
+  youtube: {
+    range: '5 to 10 LU',
+    targetCrest: '11 to 14 dB',
+    steps: [
+      'Apply an 80 Hz high-pass filter to dialogue tracks to strip desk bumps and HVAC rumble before measuring loudness.',
+      'Compress spoken voice gently (3:1 ratio, 3 to 5 dB gain reduction) so whispers and excited peaks stay balanced.',
+      'Normalize Integrated loudness to -14.0 to -15.0 LUFS because YouTube NEVER boosts quiet uploads.',
+      'Cap your master bus limiter at -1.0 dBTP and confirm Stats for Nerds reads near 0.0 dB Content Loudness.',
+    ],
+  },
+  apple_podcasts: {
+    range: '4 to 8 LU',
+    targetCrest: '11 to 14 dB',
+    steps: [
+      'Match host and remote guest vocal tracks individually before mixing into the stereo or mono master bus.',
+      'Duck intro and outro music beds 14 to 18 dB underneath spoken narration so car listeners never ride the volume knob.',
+      'Normalize final episode Integrated loudness to -16.0 LUFS (+/- 1.0 LU) for stereo or mono RSS feeds.',
+      'Enforce a strict -1.0 dBTP True Peak limiter ceiling before exporting 128-192 kbps AAC or MP3.',
+    ],
+  },
+  apple_music: {
+    range: '6 to 12 LU',
+    targetCrest: '11 to 14 dB',
+    steps: [
+      'Enable 4x oversampling on your final limiter and lock output ceiling to -1.0 dBTP for Apple Digital Masters compliance.',
+      'Target musical impact first (-16 to -11 LUFS depending on genre) without clipping transient attacks.',
+      'Check Sound Check attenuation preview: a -12 LUFS track plays back cleanly at -4.0 dB gain shift with zero extra compression.',
+      'Deliver 24-bit lossless PCM WAV (44.1 kHz, 48 kHz, or 96 kHz) with zero clipped digital samples.',
+    ],
+  },
+  tiktok: {
+    range: '4 to 6 LU',
+    targetCrest: '9 to 12 dB',
+    steps: [
+      'High-pass narration at 90 Hz and boost vocal clarity gently around 3 kHz so hooks cut through tiny smartphone speakers.',
+      'Keep vertical voiceover Loudness Range tight (4 to 6 LU) so viewers never miss the opening 2-second hook.',
+      'Normalize final mix to -14.0 LUFS Integrated and park background music at -30 to -34 LUFS.',
+      'Lock True Peak at -1.0 dBTP to survive aggressive mobile AAC re-encoding without crackle.',
+    ],
+  },
+  twitch: {
+    range: '5 to 8 LU',
+    targetCrest: '10 to 13 dB',
+    steps: [
+      'Place a noise suppressor and 80 Hz high-pass filter first in your OBS Studio microphone filter chain.',
+      'Add a 4:1 compressor on voice and finish with a hard limiter at -1.5 dBTP so sudden shouts never clip headphones.',
+      'Set game and desktop audio 12 to 18 dB below commentary (-28 to -32 LUFS) for effortless speech intelligibility.',
+      'Record a 60-second test VOD and drop the audio into LUFSDeck to verify -16.0 LUFS Integrated before going live.',
+    ],
+  },
+  acx: {
+    range: '4 to 7 LU',
+    targetCrest: '12 to 15 dB',
+    steps: [
+      'Measure room tone first: Audible ACX rejects any chapter whose noise floor exceeds -60 dB.',
+      'Aim narration Integrated loudness near -20.0 LUFS so RMS sits squarely inside the mandatory -23 dB to -18 dB RMS band.',
+      'Set a brickwall limiter at -3.2 dBTP to guarantee zero stray plosives cross the strict -3.0 dB ACX peak rejection wall.',
+      'Export mono 44.1 kHz 192 kbps CBR MP3 with 0.5 to 1.0 s clean room tone at the head and 1 to 5 s at the tail.',
+    ],
+  },
+  netflix: {
+    range: '10 to 18 LU',
+    targetCrest: '15 to 22 dB',
+    steps: [
+      'Anchor dialogue-gated program loudness to -27.0 LKFS (+/- 2.0 LU) so theatrical dynamics breathe naturally.',
+      'Enforce a hard -2.0 dBTP True Peak ceiling across stereo 2.0 and 5.1 surround printmasters.',
+      'Verify short-term action peaks do not overload domestic soundbars while preserving clear spoken intelligibility.',
+      'Deliver 24-bit / 48 kHz broadcast WAV synced cleanly to locked picture timecode.',
+    ],
+  },
+  ebu_r128: {
+    range: '6 to 15 LU',
+    targetCrest: '12 to 18 dB',
+    steps: [
+      'Verify Integrated loudness lands strictly at -23.0 LUFS within +/- 0.5 LU tolerance for European TV and radio ingest.',
+      'Cap True Peak strictly at -1.0 dBTP using 4x oversampled ITU-R BS.1770-4 peak detection.',
+      'Check Maximum Momentary and Short-Term loudness limits required by ARD, ZDF, ORF, SRF, or BBC spot delivery sheets.',
+      'Attach a PDF-1.4 Loudness Compliance Certificate alongside your 24-bit / 48 kHz broadcast WAV master.',
+    ],
+  },
+  atsc_a85: {
+    range: '6 to 15 LU',
+    targetCrest: '12 to 18 dB',
+    steps: [
+      'Target -24.0 LKFS (+/- 2.0 LU) Integrated or anchor-dialogue loudness for FCC CALM Act legal compliance.',
+      'Set True Peak limiter ceiling strictly at -2.0 dBTP (1.0 dB tighter than European EBU R128).',
+      'Check 15-second and 30-second commercial spots individually so short promos do not spike above -24 LKFS.',
+      'Verify 48 kHz / 24-bit PCM delivery before uploading to Extreme Reach, Comcast, or network QC portals.',
+    ],
+  },
+};
+
+const specExtras = LRA_MAP[platform.id] || LRA_MAP.spotify;
+const penaltySummary = platform.turnsUpQuiet
+  ? `Two-way normalization: masters louder than ${platform.targetLufs.toFixed(1)} ${lufsUnit} are attenuated linearly; quiet tracks are boosted with peak protection at ${platform.maxTruePeakDb.toFixed(1)} dBTP.`
+  : `One-way attenuation or automated QC gate: audio louder than ${platform.targetLufs.toFixed(1)} ${lufsUnit} is turned down or rejected, while quiet audio is NOT boosted.`;
+
+const siblings = PLATFORM_TARGETS.filter((p) => p.slug !== platform.slug).slice(0, 6);
+const sweetwater = SITE.defaultAffiliates.find((a) => a.slug === 'sweetwater')!;
+const pluginBoutique = SITE.defaultAffiliates.find((a) => a.slug === 'pluginboutique')!;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: `${platform.name} Loudness Standard (${platform.targetLufs.toFixed(1)} ${lufsUnit} / ${platform.maxTruePeakDb.toFixed(1)} dBTP)`,
+    description: pageDesc,
+    url: canonical,
+    author: { '@type': 'Organization', name: SITE.name },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Platforms', item: `${SITE.url}/platforms/` },
+      { '@type': 'ListItem', position: 3, name: platform.shortName, item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: platform.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  canonical={canonical}
+  pageType="platform-detail"
+  jsonLd={jsonLd}
+>
+  <div class="ld-chassis-page">
+    <article class="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 space-y-8">
+      <!-- Front-Loaded Spec Header + Recessed OLED Readout -->
+      <header class="ld-panel p-6 sm:p-8 space-y-6" data-track-sec={`platform_hero_${platform.id}`}>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 font-mono text-xs text-[#6C6F73]">
+            <a href="/" class="hover:underline text-[#FF5500] font-semibold">LUFSDeck</a>
+            <span>/</span>
+            <a href="/platforms/" class="hover:underline text-[#4B4E52]">Platforms</a>
+            <span>/</span>
+            <span class="text-[#16181A] font-semibold">{platform.shortName}</span>
+          </nav>
+          <span class="ld-tag">{platform.category}</span>
+        </div>
+
+        <div class="space-y-3">
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#16181A] leading-tight">
+            {platform.name}: {platform.targetLufs.toFixed(1)} {lufsUnit} &amp; {platform.maxTruePeakDb.toFixed(1)} dBTP Spec
+          </h1>
+          <!-- First 3 lines: front-loaded target numbers, LRA, and loudness penalty behavior -->
+          <p class="text-sm sm:text-base text-[#252729] leading-relaxed font-medium">
+            Target Integrated Loudness: <strong class="font-mono">{platform.targetLufs.toFixed(1)} {lufsUnit} (+/- {platform.toleranceLu.toFixed(1)} LU)</strong> · Max True Peak: <strong class="font-mono text-[#FF5500]">{platform.maxTruePeakDb.toFixed(1)} dBTP</strong> · Recommended LRA: <strong class="font-mono">{specExtras.range}</strong>. {penaltySummary}
+          </p>
+          <p class="text-sm text-[#4B4E52] leading-relaxed">
+            {platform.uniqueIntro}
+          </p>
+        </div>
+
+        <!-- Recessed OLED Spec Readout Card -->
+        <div class="ld-oled p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#242B32] pb-3">
+            <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-[#94A3B8]">
+              OLED HARDWARE PRESET // {platform.id.toUpperCase()}
+            </span>
+            <span class={`font-mono text-[11px] font-bold px-2 py-0.5 rounded ${platform.turnsUpQuiet ? 'bg-[#052E16] text-[#4ADE80]' : 'bg-[#451A03] text-[#FBBF24]'}`}>
+              {platform.turnsUpQuiet ? 'BOOSTS QUIET + ATTENUATES LOUD' : 'NEVER BOOSTS QUIET'}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono tabular-nums">
+            <div class="bg-[#151A1E] border border-[#242B32] rounded-md p-3.5">
+              <div class="text-[10px] uppercase tracking-wider text-[#94A3B8]">INTEGRATED</div>
+              <div class="text-xl sm:text-2xl font-bold text-[#F8FAFC] mt-1">{platform.targetLufs.toFixed(1)}</div>
+              <div class="text-[11px] text-[#64748B]">{lufsUnit} (+/- {platform.toleranceLu.toFixed(1)})</div>
+            </div>
+            <div class="bg-[#151A1E] border border-[#242B32] rounded-md p-3.5">
+              <div class="text-[10px] uppercase tracking-wider text-[#94A3B8]">TRUE PEAK MAX</div>
+              <div class="text-xl sm:text-2xl font-bold text-[#FF5500] mt-1">{platform.maxTruePeakDb.toFixed(1)}</div>
+              <div class="text-[11px] text-[#64748B]">dBTP (4x OS)</div>
+            </div>
+            <div class="bg-[#151A1E] border border-[#242B32] rounded-md p-3.5">
+              <div class="text-[10px] uppercase tracking-wider text-[#94A3B8]">LRA WINDOW</div>
+              <div class="text-xl sm:text-2xl font-bold text-[#4ADE80] mt-1">{specExtras.range}</div>
+              <div class="text-[11px] text-[#64748B]">Crest {specExtras.targetCrest}</div>
+            </div>
+            <div class="bg-[#151A1E] border border-[#242B32] rounded-md p-3.5">
+              <div class="text-[10px] uppercase tracking-wider text-[#94A3B8]">ENGINE MODE</div>
+              <div class="text-base sm:text-lg font-bold text-[#F8FAFC] mt-1.5">
+                {platform.turnsUpQuiet ? 'Two-Way' : 'One-Way'}
+              </div>
+              <div class="text-[11px] text-[#64748B]">ITU-1770-4</div>
+            </div>
+          </div>
+
+          <p class="font-mono text-xs text-[#CBD5E1] leading-relaxed">
+            CODEC NOTE: {platform.codecNote}
+          </p>
+        </div>
+
+        <!-- Primary Parameterized Studio CTA -->
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href={isAcxPlatform ? '/tools/acx-check/' : `/?platform=${platform.slug}#lufs-deck`} class="ld-btn-primary text-sm">
+            {isAcxPlatform ? 'Open Dedicated ACX 3-Point Checker ->' : `Test Your Track Against ${platform.shortName} Live ->`}
+          </a>
+          {isAcxPlatform && (
+            <a href={`/?platform=${platform.slug}#lufs-deck`} class="ld-btn-ghost text-xs">
+              Open in 10-Platform Hardware Deck
+            </a>
+          )}
+          <a href="/pricing/" class="ld-btn-ghost text-xs">
+            Export Normalized WAV &amp; PDF ($29 Once)
+          </a>
+        </div>
+      </header>
+
+      <!-- Interactive Gain-Shift Mini-Calculator + Copyable 2-Pass FFmpeg CLI + Codec Benchmarks -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" data-track-sec={`platform_calc_${platform.id}`}>
+        <div
+          id="platCalcBox"
+          data-platform-id={platform.id}
+          data-slug={platform.slug}
+          data-target-lufs={platform.targetLufs}
+          data-tol-lu={platform.toleranceLu}
+          data-max-tp={platform.maxTruePeakDb}
+          data-ffmpeg-tp={ffmpegTpTarget}
+          data-ffmpeg-lra={ffmpegLra}
+          data-turns-up={platform.turnsUpQuiet ? '1' : '0'}
+          data-short-name={platform.shortName}
+          data-unit={lufsUnit}
+          class="lg:col-span-5 ld-panel p-5 sm:p-6 flex flex-col justify-between gap-4"
+        >
+          <div class="space-y-4">
+            <div>
+              <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+                INTERACTIVE {platform.shortName.toUpperCase()} TRIM CALCULATOR
+              </div>
+              <h2 class="text-lg font-extrabold text-[#16181A] mt-0.5">
+                Instant Gain Shift &amp; Pass/Fail Check
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block space-y-1">
+                <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">Your {lufsUnit}</span>
+                <input
+                  id="platCalcLufs"
+                  name="platform_calc_lufs"
+                  type="number"
+                  step="0.1"
+                  min="-45"
+                  max="-3"
+                  value={calcDefault.lufs.toFixed(1)}
+                  class="w-full rounded-md border border-[#B8B6AE] bg-[#F3F2EE] px-3 py-2 font-mono text-sm font-bold text-[#16181A]"
+                />
+              </label>
+              <label class="block space-y-1">
+                <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">Your Peak (dBTP)</span>
+                <input
+                  id="platCalcTp"
+                  name="platform_calc_tp"
+                  type="number"
+                  step="0.1"
+                  min="-24"
+                  max="3"
+                  value={calcDefault.tp.toFixed(1)}
+                  class="w-full rounded-md border border-[#B8B6AE] bg-[#F3F2EE] px-3 py-2 font-mono text-sm font-bold text-[#16181A]"
+                />
+              </label>
+            </div>
+
+            <div class="ld-oled p-4 space-y-2 font-mono text-xs tabular-nums">
+              <div class="flex items-center justify-between">
+                <span class="text-[#94A3B8]">VERDICT</span>
+                <span id="platCalcVerdict" class="font-bold text-[#FBBF24]">PENALTY</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#94A3B8]">TARGET GAIN TRIM</span>
+                <span id="platCalcTrim" class="font-bold text-[#F8FAFC]">-2.5 dB</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#94A3B8]">PLAYER SHIFT</span>
+                <span id="platCalcShift" class="font-bold text-[#FF8C52]">-2.5 dB</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-[#94A3B8]">PEAK HEADROOM</span>
+                <span id="platCalcPeakState" class="font-bold text-[#4ADE80]">PASS</span>
+              </div>
+            </div>
+          </div>
+
+          <a
+            id="platOpenDeckLink"
+            href={`/?platform=${platform.slug}&lufs=${calcDefault.lufs.toFixed(1)}&tp=${calcDefault.tp.toFixed(1)}#lufs-deck`}
+            class="ld-btn-primary w-full text-center text-xs"
+          >
+            Open in Hardware Deck -&gt;
+          </a>
+        </div>
+
+        <div class="lg:col-span-7 ld-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+                  2-PASS FFMPEG LOUDNORM SNIPPET
+                </div>
+                <h2 class="text-lg font-extrabold text-[#16181A] mt-0.5">
+                  Normalize to {platform.targetLufs.toFixed(1)} {lufsUnit} / {ffmpegTpTarget.toFixed(1)} dBTP via CLI
+                </h2>
+              </div>
+              <button
+                type="button"
+                id="platCopyFfmpegBtn"
+                data-copy-code={ffmpegPlatformCmd}
+                class="ld-btn-accent-sm text-[11px] cursor-pointer shrink-0 !py-2 !px-3"
+              >
+                Copy CLI
+              </button>
+            </div>
+            <pre class="rounded-md p-3.5 font-mono text-[11px] leading-relaxed overflow-x-auto bg-[#0E1113] text-[#E7F2F5] border border-[#272D33]"><code id="platFfmpegCode">{ffmpegPlatformCmd}</code></pre>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">
+              {platform.shortName.toUpperCase()} CODEC &amp; HEADROOM BENCHMARKS
+            </div>
+            <ul class="space-y-1.5 text-xs text-[#4B4E52] list-disc pl-5 leading-relaxed">
+              {codecBenchmarks.map((note) => (
+                <li>{note}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Worked Loudness Penalty & Gain-Trim Matrix -->
+      <section class="ld-panel p-6 space-y-4" data-track-sec={`platform_matrix_${platform.id}`}>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              GAIN-TRIM SIMULATION TABLE
+            </div>
+            <h2 class="text-xl font-extrabold text-[#16181A] mt-1">
+              How {platform.shortName} Adjusts 5 Real Master Loudness Levels
+            </h2>
+          </div>
+          <span class="font-mono text-xs text-[#6C6F73]">
+            Target {platform.targetLufs.toFixed(1)} {lufsUnit} / Max {platform.maxTruePeakDb.toFixed(1)} dBTP
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left font-mono text-xs border-collapse">
+            <thead>
+              <tr class="border-b-2 border-[#B7B5AD] text-[#4B4E52] uppercase">
+                <th class="py-2 pr-3">Master Profile</th>
+                <th class="py-2 px-3">Measured {lufsUnit}</th>
+                <th class="py-2 px-3">Input Peak</th>
+                <th class="py-2 px-3">{platform.shortName} Trim</th>
+                <th class="py-2 pl-3">Ingest Verdict</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#D6D4CC] text-[#16181A]">
+              {simulationRows.map((row) => {
+                const rawDelta = Number((platform.targetLufs - row.lufs).toFixed(1));
+                const appliedDelta = !platform.turnsUpQuiet && rawDelta > 0 ? 0 : rawDelta;
+                const peakFail = row.peak > platform.maxTruePeakDb;
+                const deficitDb = Math.abs(rawDelta).toFixed(1);
+                const verdict = peakFail
+                  ? `CLIP RISK (>${platform.maxTruePeakDb.toFixed(1)} dBTP)`
+                  : -1 > appliedDelta
+                    ? `TURNED DOWN ${appliedDelta.toFixed(1)} dB`
+                    : appliedDelta > 1
+                      ? `BOOSTED +${appliedDelta.toFixed(1)} dB`
+                      : Math.abs(rawDelta) > platform.toleranceLu && !platform.turnsUpQuiet
+                        ? `QUIET (${deficitDb} dB below target · Boost +${deficitDb} dB)`
+                        : 'PASS (IN SPEC)';
+                return (
+                  <tr>
+                    <td class="py-2.5 pr-3 font-sans font-semibold">{row.label}</td>
+                    <td class="py-2.5 px-3">{row.lufs.toFixed(1)} {lufsUnit}</td>
+                    <td class="py-2.5 px-3">{row.peak > 0 ? '+' : ''}{row.peak.toFixed(1)} dBTP</td>
+                    <td class="py-2.5 px-3 font-bold text-[#FF5500]">{appliedDelta > 0 ? '+' : ''}{appliedDelta.toFixed(1)} dB</td>
+                    <td class="py-2.5 pl-3 font-semibold">{verdict}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Gain Staging Checklist + Who Should Skip -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6" data-track-sec={`platform_checklist_${platform.id}`}>
+        <div class="lg:col-span-7 ld-panel p-6 space-y-4">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              DELIVERY CHECKLIST
+            </div>
+            <h2 class="text-xl font-extrabold text-[#16181A] mt-1">
+              {platform.shortName} Gain Staging &amp; Export Checklist
+            </h2>
+          </div>
+
+          <ol class="space-y-3 text-sm text-[#252729] leading-relaxed">
+            {specExtras.steps.map((step, idx) => (
+              <li class="flex items-start gap-3 bg-[#F3F2EE] border border-[#D4D2CB] rounded-md p-3.5">
+                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#16181A] text-white shrink-0 mt-0.5">
+                  0{idx + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div class="pt-2 space-y-1.5">
+            <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#6C6F73]">
+              BEST FIT USE CASES
+            </div>
+            <ul class="space-y-1.5 text-xs sm:text-sm text-[#4B4E52] list-disc pl-5">
+              {platform.bestFor.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <!-- When to Walk Away / Common Delivery Traps -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="ld-panel p-6 border-l-4 border-l-[#FF5500] space-y-3">
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              WHEN TO WALK AWAY · DELIVERY TRAPS
+            </div>
+            <h2 class="text-lg font-extrabold text-[#16181A]">
+              Common {platform.shortName} Loudness Traps
+            </h2>
+            <p class="text-sm text-[#252729] leading-relaxed">
+              {platform.whoShouldSkip}
+            </p>
+            <div class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-md p-3.5 text-xs text-[#4B4E52] leading-relaxed">
+              <strong class="text-[#16181A] block mb-1">Zero-Guesswork Rule (ITU-R BS.1770-4):</strong>
+              Never rely on a sample-peak (dBFS) DAW meter alone. Inter-sample arcs during 128-320 kbps AAC, Ogg, or MP3 encoding routinely overshoot 0.0 dBFS by +0.8 to +1.5 dBTP unless capped with 4x oversampled True Peak limiting at {platform.maxTruePeakDb.toFixed(1)} dBTP across 400 ms (75% overlap) gated blocks at 44.1 kHz or 48 kHz.
+            </div>
+          </div>
+
+          <div class="ld-oled p-5 space-y-3">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-[#94A3B8]">
+              READY TO VERIFY YOUR FILE?
+            </div>
+            <p class="text-xs text-[#CBD5E1] leading-relaxed">
+              Drop any WAV, MP3, FLAC, or M4A directly into the {platform.shortName} deck preset. Audio stays 100% inside your browser RAM with zero server upload wait.
+            </p>
+            <a href={`/?platform=${platform.slug}#lufs-deck`} class="ld-btn-primary w-full text-center">
+              Launch Free {platform.shortName} LUFS Meter ({platform.targetLufs.toFixed(1)} {lufsUnit}) -&gt;
+            </a>
+            <a href="/#lufs-deck" class="block text-center font-mono text-[11px] text-[#94A3B8] hover:text-white underline">
+              Open Full 10-Platform Hardware Deck (100% Free)
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contextual Mastering Gear & Plugin Recommendations (FTC Disclosed) -->
+      <section class="ld-panel p-6 space-y-4" data-track-sec={`platform_affiliates_${platform.id}`}>
+        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#C5C3BC] pb-3">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+              RECOMMENDED STUDIO TOOLS FOR {platform.shortName.toUpperCase()}
+            </div>
+            <h2 class="text-lg font-extrabold text-[#16181A] mt-0.5">
+              Clean Capture Hardware &amp; True-Peak Limiters
+            </h2>
+          </div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-[#6C6F73]">
+            PARTNER LINKS · FTC DISCLOSED
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#16181A] text-white">
+                  {pluginBoutique.badge}
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">{pluginBoutique.priceHint}</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{pluginBoutique.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                {pluginBoutique.desc} Pair a transparent true-peak limiter inside your DAW with LUFSDeck pre-delivery checks to hold {platform.maxTruePeakDb.toFixed(1)} dBTP cleanly.
+              </p>
+            </div>
+            <a
+              href={`/api/go?p=pluginboutique&pos=platform_${platform.slug}`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ld-btn-accent-sm text-xs text-center py-2.5"
+            >
+              {pluginBoutique.ctaLabel}
+            </a>
+          </div>
+
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF5500] text-white">
+                  {sweetwater.badge}
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">{sweetwater.priceHint}</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{sweetwater.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                {sweetwater.desc} Lower preamp self-noise makes hitting {platform.targetLufs.toFixed(1)} {lufsUnit} effortless without dragging up background room hiss.
+              </p>
+            </div>
+            <a
+              href={`/api/go?p=sweetwater&pos=platform_${platform.slug}`}
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="ld-btn-primary text-xs text-center py-2.5"
+            >
+              {sweetwater.ctaLabel}
+            </a>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-[#6C6F73] leading-relaxed">
+          Affiliate disclosure: LUFSDeck is reader-supported. Outbound studio gear and plugin links above route through /api/go and may earn us a commission at zero extra cost to you. All ITU-R BS.1770-4 loudness targets and measurements are independent of partner relationships.
+        </p>
+      </section>
+
+      <!-- Platform FAQ -->
+      <section class="ld-panel p-6 space-y-4" data-track-sec={`platform_faq_${platform.id}`}>
+        <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+          {platform.shortName} Loudness FAQ
+        </h2>
+        <div class="space-y-3">
+          {platform.faqs.map((faq) => (
+            <details class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-lg p-4" open>
+              <summary class="cursor-pointer font-bold text-sm text-[#16181A] list-none flex items-center justify-between gap-3">
+                <span>{faq.q}</span>
+                <span class="faq-icon font-mono text-xs text-[#FF5500] shrink-0" aria-hidden="true"></span>
+              </summary>
+              <p class="mt-2.5 text-sm text-[#4B4E52] leading-relaxed">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Sibling Platform Links -->
+      <section class="space-y-3" data-track-sec="platform_siblings">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-[#16181A]">Compare Other Platform Loudness Specs</h2>
+          <a href="/platforms/" class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+            All 10 Platforms ->
+          </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {siblings.map((sib) => {
+            const sibUnit = sib.id === 'netflix' || sib.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+            return (
+              <a
+                href={`/platforms/${sib.slug}/`}
+                class="ld-panel p-4 flex items-center justify-between gap-2 hover:border-[#FF5500] transition-colors no-underline"
+              >
+                <div>
+                  <div class="font-bold text-sm text-[#16181A]">{sib.shortName}</div>
+                  <div class="font-mono text-[11px] text-[#6C6F73]">{sib.category}</div>
+                </div>
+                <div class="text-right font-mono tabular-nums">
+                  <div class="text-xs font-bold text-[#16181A]">{sib.targetLufs.toFixed(1)} {sibUnit}</div>
+                  <div class="text-[11px] text-[#FF5500]">{sib.maxTruePeakDb.toFixed(1)} dBTP</div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    </article>
+  </div>
+
+  <script>
+    import { safeCopyText, trackEvent } from '@mf/core/client/checkout';
+
+    const box = document.getElementById('platCalcBox');
+    const lufsInput = document.getElementById('platCalcLufs') as HTMLInputElement | null;
+    const tpInput = document.getElementById('platCalcTp') as HTMLInputElement | null;
+    const verdictEl = document.getElementById('platCalcVerdict');
+    const trimEl = document.getElementById('platCalcTrim');
+    const shiftEl = document.getElementById('platCalcShift');
+    const peakEl = document.getElementById('platCalcPeakState');
+    const ffmpegCodeEl = document.getElementById('platFfmpegCode');
+    const copyBtn = document.getElementById('platCopyFfmpegBtn') as HTMLButtonElement | null;
+    const openDeckLink = document.getElementById('platOpenDeckLink') as HTMLAnchorElement | null;
+
+    function updatePlatformCalc() {
+      if (!box || !lufsInput || !tpInput) return;
+      const platId = box.dataset.platformId || 'spotify';
+      const platSlug = box.dataset.slug || 'spotify-lufs';
+      const shortName = box.dataset.shortName || 'Platform';
+      const target = Number(box.dataset.targetLufs || -14);
+      const tol = Number(box.dataset.tolLu || 1);
+      const maxTp = Number(box.dataset.maxTp || -1);
+      const ffmpegTp = Number(box.dataset.ffmpegTp || maxTp);
+      const ffmpegLra = Number(box.dataset.ffmpegLra || 7);
+      const turnsUp = box.dataset.turnsUp === '1';
+
+      const lufs = Number(lufsInput.value);
+      const tp = Number(tpInput.value);
+      if (!Number.isFinite(lufs) || !Number.isFinite(tp)) return;
+
+      const trim = Number((target - lufs).toFixed(1));
+      const shift = trim > 0 && !turnsUp ? 0 : trim;
+      const peakOk = tp <= maxTp + 0.05;
+      const lufsOk = Math.abs(lufs - target) <= tol;
+      const status = peakOk && lufsOk ? 'PASS (IN SPEC)' : !peakOk ? 'CLIP RISK' : trim < 0 ? 'PENALTY (TURNED DOWN)' : 'TOO QUIET';
+      const color = peakOk && lufsOk ? '#4ADE80' : !peakOk ? '#F87171' : '#FBBF24';
+
+      if (verdictEl) {
+        verdictEl.textContent = status;
+        verdictEl.style.color = color;
+      }
+      if (trimEl) trimEl.textContent = `${trim >= 0 ? '+' : ''}${trim.toFixed(1)} dB`;
+      if (shiftEl) {
+        shiftEl.textContent = trim > 0 && !turnsUp ? '0.0 dB (Never Boosts)' : `${shift >= 0 ? '+' : ''}${shift.toFixed(1)} dB`;
+      }
+      if (peakEl) {
+        peakEl.textContent = peakOk
+          ? `PASS (<= ${maxTp.toFixed(1)} dBTP)`
+          : `OVER BY +${(tp - maxTp).toFixed(1)} dB`;
+        peakEl.style.color = peakOk ? '#4ADE80' : '#F87171';
+      }
+
+      const isAcx = platId === 'acx';
+      const outCodec = isAcx
+        ? `-ar 44100 -ac 1 -c:a libmp3lame -b:a 192k ${platSlug}-acx-192k.mp3`
+        : `-ar 48000 -c:a pcm_s24le ${platSlug}-24bit.wav`;
+      const thresh = (lufs - 10.0).toFixed(1);
+      const liveCmd = [
+        `# Pass 1: Measure ${shortName} ITU-R BS.1770-4 stats`,
+        `ffmpeg -i input.wav -af "loudnorm=I=${target.toFixed(1)}:TP=${ffmpegTp.toFixed(1)}:LRA=${ffmpegLra}:print_format=json" -f null -`,
+        '',
+        `# Pass 2: Linear two-pass ${shortName} normalize (live-synced with your inputs)`,
+        `ffmpeg -i input.wav -af "loudnorm=I=${target.toFixed(1)}:TP=${ffmpegTp.toFixed(1)}:LRA=${ffmpegLra}:measured_I=${lufs.toFixed(1)}:measured_TP=${tp.toFixed(1)}:measured_LRA=${ffmpegLra.toFixed(1)}:measured_thresh=${thresh}:offset=0.0:linear=true" ${outCodec}`,
+      ].join('\n');
+      if (ffmpegCodeEl) ffmpegCodeEl.textContent = liveCmd;
+      if (copyBtn) copyBtn.setAttribute('data-copy-code', liveCmd);
+
+      if (openDeckLink) {
+        const q = new URLSearchParams({
+          platform: platSlug,
+          lufs: lufs.toFixed(1),
+          tp: tp.toFixed(1),
+        });
+        openDeckLink.setAttribute('href', `/?${q.toString()}#lufs-deck`);
+      }
+    }
+
+    lufsInput?.addEventListener('input', updatePlatformCalc);
+    tpInput?.addEventListener('input', updatePlatformCalc);
+    updatePlatformCalc();
+
+    copyBtn?.addEventListener('click', async () => {
+      const code = copyBtn.getAttribute('data-copy-code') || '';
+      const ok = await safeCopyText(code);
+      if (ok) {
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = 'Copied CLI';
+        trackEvent('tool_interact', 'copy_ffmpeg_platform');
+        window.setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .ld-chassis-page {
+    background: #E6E5E0;
+    color: #16181A;
+    min-height: 100%;
+  }
+  .ld-panel {
+    background: #ECEAE4;
+    border: 1px solid #C5C3BC;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 6px rgba(22, 24, 26, 0.06);
+  }
+  .ld-oled {
+    background: #0E1113;
+    border: 1px solid #272D33;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+  }
+  .ld-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    background: #E0DED7;
+    color: #3F4246;
+    border: 1px solid #C5C3BC;
+  }
+  .ld-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.68rem 1.2rem;
+    border-radius: 6px;
+    background: #FF5500;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 4px rgba(255, 85, 0, 0.28);
+  }
+  .ld-btn-primary:hover {
+    filter: brightness(0.94);
+  }
+  .ld-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1rem;
+    border-radius: 6px;
+    background: #F3F2EE;
+    color: #16181A;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid #B8B6AE;
+  }
+  .ld-btn-ghost:hover {
+    border-color: #FF5500;
+    color: #FF5500;
+  }
+  .ld-btn-accent-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1rem;
+    border-radius: 6px;
+    background: #16181A;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .ld-btn-accent-sm:hover {
+    background: #FF5500;
+  }
+</style>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F0EFEA"/>
+      <stop offset="55%" stop-color="#E6E5E0"/>
+      <stop offset="100%" stop-color="#D4D3CC"/>
+    </linearGradient>
+    <radialGradient id="knob" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FF7833"/>
+      <stop offset="60%" stop-color="#FF5500"/>
+      <stop offset="100%" stop-color="#C43D00"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#alu)" stroke="#A8A69E" stroke-width="2"/>
+  <circle cx="8" cy="8" r="1.6" fill="#9E9C94"/>
+  <circle cx="56" cy="8" r="1.6" fill="#9E9C94"/>
+  <circle cx="8" cy="56" r="1.6" fill="#9E9C94"/>
+  <circle cx="56" cy="56" r="1.6" fill="#9E9C94"/>
+  <rect x="9" y="11" width="46" height="20" rx="4" fill="#0E1113" stroke="#262B30" stroke-width="1.5"/>
+  <rect x="13" y="16" width="5" height="10" rx="1" fill="#20E67F"/>
+  <rect x="20" y="16" width="5" height="10" rx="1" fill="#20E67F"/>
+  <rect x="27" y="16" width="5" height="10" rx="1" fill="#20E67F"/>
+  <rect x="34" y="16" width="5" height="10" rx="1" fill="#20E67F"/>
+  <rect x="41" y="16" width="5" height="10" rx="1" fill="#FF9F1C"/>
+  <rect x="48" y="16" width="3" height="10" rx="1" fill="#262D33"/>
+  <circle cx="23" cy="45" r="10.5" fill="url(#knob)" stroke="#B03600" stroke-width="1.4"/>
+  <rect x="21.9" y="36.5" width="2.2" height="6.2" rx="1.1" fill="#FFFFFF" transform="rotate(28 23 45)"/>
+  <circle cx="44" cy="45" r="7.5" fill="#3B3F45" stroke="#1E2024" stroke-width="1.4"/>
+  <rect x="43.1" y="39" width="1.8" height="4.8" rx="0.9" fill="#E6E5E0" transform="rotate(-32 44 45)"/>
+</svg>

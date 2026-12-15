@@ -1,0 +1,134 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const title = 'Privacy Policy: Zero-Upload Audio DSP | LUFSDeck';
+const description =
+  'Privacy Policy for LUFSDeck (lufsdeck.com): 100% browser-local WebAudio DSP with zero audio uploads, storage retention, analytics disclosures, and GDPR/CCPA rights.';
+const canonical = `${SITE.url}/privacy/`;
+const effectiveDate = 'December 14, 2026';
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Privacy Policy', item: canonical },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="privacy"
+  jsonLd={breadcrumbLd}
+>
+  <article class="mx-auto max-w-3xl px-4 sm:px-6 py-10 sm:py-14 space-y-8 text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">Privacy Policy</span>
+    </nav>
+
+    <header class="pb-6 space-y-2" style="border-bottom: 1px solid var(--border, #C5C3BC);">
+      <p class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+        Privacy &amp; Data Protection
+      </p>
+      <h1 class="text-3xl sm:text-4xl font-bold" style="color: var(--ink, #252729);">
+        Privacy Policy
+      </h1>
+      <p class="font-mono text-xs" style="color: var(--muted, #575A5E);">
+        Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})
+      </p>
+    </header>
+
+    <section class="p-5 rounded-xl space-y-2" style="background: #121518; border: 1px solid #272B30; border-left: 4px solid #20E67F; color: #F3F2EE;">
+      <div class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color: #20E67F;">
+        Zero-Upload Audio Guarantee
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed" style="color: #D4D6DA;">
+        {SITE.name} performs all ITU-R BS.1770-4 K-weighting metering, 4x oversampled True Peak analysis, brickwall limiting, and WAV normalization 100% locally inside your browser WebAudio API and local device memory. Your audio files are NEVER uploaded to, stored on, or inspected by {SITE.domain} servers.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">1. Controller Contact &amp; Scope</h2>
+      <p>
+        This Privacy Policy explains what limited information {SITE.name} (<strong style="color: var(--ink, #252729);">{SITE.domain}</strong>) collects, how it is used, how long it is retained, which third-party processors and analytics tools operate on the site, and how you can exercise your data rights. For any privacy inquiry or deletion request, email{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a>.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">2. Data We Collect &amp; Purposes</h2>
+      <ul class="list-disc pl-5 space-y-2">
+        <li>
+          <strong style="color: var(--ink, #252729);">Local Audio Processing (Never Uploaded):</strong> Dropped WAV, MP3, FLAC, or M4A tracks stay strictly inside local browser RAM and are discarded immediately when you close or reload the tab. Deck preferences and your local unlock token are saved in browser <code class="font-mono text-xs">localStorage</code> solely on your device.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Order &amp; Fulfillment Records ({SITE.priceDisplay} Broadcast Master Pack):</strong> When you purchase the one-time Broadcast Master Pack, our PCI-DSS payment processor provides your checkout email address, Order ID, payment status, provider reference, and unlock code strictly to fulfill digital access, send purchase receipts, prevent fraud, and process 14-day refunds.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Operational Telemetry &amp; Usage Analytics:</strong> We log anonymized page views, deck interaction events (such as platform preset selection, local analysis completion, outbound partner clicks, and client error diagnostics), referral sources, and browser/device metadata to maintain reliability and improve usability.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Support Communications:</strong> Messages sent to{' '}
+          <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a> are used strictly to answer your support, unlock recovery, errata, or refund request.
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">3. Data Storage &amp; Retention Periods</h2>
+      <ul class="list-disc pl-5 space-y-2">
+        <li>
+          <strong style="color: var(--ink, #252729);">Audio Files:</strong> 0 seconds server retention (never transmitted to our servers).
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Local Browser Storage:</strong> Retained on your device until you clear site data.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Order &amp; Transaction Records:</strong> Stored on encrypted Cloudflare D1 infrastructure for up to <strong style="color: var(--ink, #252729);">7 years</strong> to satisfy tax, accounting, unlock-code recovery, and fraud-prevention obligations.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">First-Party Telemetry &amp; Error Logs:</strong> Raw operational events are retained for up to <strong style="color: var(--ink, #252729);">180 days</strong>; aggregated non-identifying counts may be kept longer.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Analytics &amp; Support Records:</strong> Google Analytics (GA4) retains event data up to 14 months; Microsoft Clarity retains session analytics up to 30 days (aggregated heatmaps up to 13 months); support emails are retained up to 24 months after resolution unless earlier deletion is requested.
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">4. Third-Party Processors, Analytics &amp; Affiliate Partners</h2>
+      <p>
+        We <strong style="color: var(--ink, #252729);">never sell or rent</strong> your personal information. Minimal data is processed only by vetted infrastructure and service partners:
+      </p>
+      <ul class="list-disc pl-5 space-y-2">
+        <li>
+          <strong style="color: var(--ink, #252729);">Payment Processors:</strong> Checkout transactions are processed by authorized PCI-DSS payment partners (such as Payhip, Creem, or Waffo). {SITE.name} never sees or stores your card number or banking credentials.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Cloudflare &amp; Resend:</strong> Cloudflare provides edge hosting, TLS security, and D1 database storage; Resend delivers transactional unlock-code emails and support replies.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Google Analytics (GA4) &amp; Microsoft Clarity:</strong> Loaded to measure aggregated traffic sources, page performance, and usability friction (with sensitive inputs masked). You may disable analytics cookies in your browser at any time without affecting local audio metering.
+        </li>
+        <li>
+          <strong style="color: var(--ink, #252729);">Pro-Audio Affiliate &amp; Display Partners:</strong> Outbound partner links routed via <code class="font-mono text-xs">/api/go</code> (including Sweetwater, B&amp;H Pro Audio, Thomann, Plugin Boutique, and Riverside.fm) or contextual ad networks may set referral or advertising cookies on their domains. Manage ad personalization via{' '}
+          <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="underline font-semibold" style="color: var(--accent, #FF5500);">adssettings.google.com</a>.
+        </li>
+      </ul>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">5. Your Privacy Rights (GDPR, UK GDPR &amp; CCPA/CPRA)</h2>
+      <p>
+        Depending on your jurisdiction, you have the right to request access to, correction of, portability of, or deletion of personal data we hold (such as support emails or order email records, subject to statutory tax retention). Send requests to{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a>. We respond to verified requests within 30 calendar days.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

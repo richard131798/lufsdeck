@@ -1,0 +1,307 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LufsHardwareDeck from '../../components/LufsHardwareDeck.astro';
+import { SITE } from '../../config/site';
+
+const canonical = `${SITE.url}/tools/acx-check/`;
+const pageTitle = 'ACX Audio Checker Online: RMS, Peak & Floor';
+const pageDesc =
+  'Free browser-local Audible ACX 3-point audio checker. Verify -23 to -18 dB RMS, -3.0 dB peak headroom (-3.2 dBTP MP3), and 500ms noise floor <= -60 dB with zero uploads.';
+
+const acxSpecs = [
+  {
+    metric: 'Overall RMS Loudness',
+    requirement: '-23.0 dB to -18.0 dB RMS',
+    recommended: '-20.0 LUFS / -20.5 dB RMS',
+    why: 'Chapters louder than -18 dB RMS or quieter than -23 dB RMS trigger instant ACX automated ingest rejection.',
+  },
+  {
+    metric: 'Maximum Peak Ceiling',
+    requirement: 'Strict <= -3.0 dBFS Sample Peak',
+    recommended: '-3.2 dBTP True Peak Limiter',
+    why: '192 kbps CBR MP3 encoding routinely adds +0.2 to +0.5 dB inter-sample overshoot; limiting at -3.2 dBTP keeps encoded MP3 peaks strictly below -3.0 dB.',
+  },
+  {
+    metric: 'Room-Tone Noise Floor',
+    requirement: 'Strict <= -60.0 dBFS',
+    recommended: '-65.0 to -72.0 dBFS Room Tone',
+    why: 'Measured via the authentic 500ms minimum sliding-window RMS (50ms step, ignoring digital -infinity silence). Never use a hard gate that cuts pauses to digital zero.',
+  },
+  {
+    metric: 'Delivery Container & Codec',
+    requirement: '44.1 kHz, 192 kbps CBR MP3 (Mono or Stereo)',
+    recommended: '44.1 kHz, 192 kbps CBR Mono MP3',
+    why: 'All chapters in a title must match channel count and sample rate. Mono keeps voice focused and doubles bit allocation per channel at 192 kbps.',
+  },
+  {
+    metric: 'Head & Tail Room Tone',
+    requirement: '0.5 to 1.0 s Head · 1.0 to 5.0 s Tail',
+    recommended: '0.75 s Head · 2.5 s Tail',
+    why: 'Leave natural quiet room tone at chapter start and end (never pure digital silence), and keep total chapter duration under 120 minutes.',
+  },
+];
+
+const acxFfmpegCmd = `# Pass 1: Measure chapter ITU-R BS.1770-4 loudness & True Peak
+ffmpeg -i chapter-raw.wav -af "loudnorm=I=-20.0:TP=-3.2:LRA=5:print_format=json" -f null -
+
+# Pass 2: Normalize to -20.0 LUFS / -3.2 dBTP & export ACX 44.1 kHz 192k CBR Mono MP3
+ffmpeg -i chapter-raw.wav -af "highpass=f=80,loudnorm=I=-20.0:TP=-3.2:LRA=5:measured_I=-22.5:measured_TP=-4.1:measured_LRA=6.2:measured_thresh=-32.5:offset=0.0:linear=true" -ar 44100 -ac 1 -c:a libmp3lame -b:a 192k chapter-01-acx-192k.mp3`;
+
+const acxFaqs = [
+  {
+    q: 'How does LUFSDeck measure the ACX noise floor without uploading my audiobook?',
+    a: 'LUFSDeck runs the exact Audacity acx-check.ny algorithm locally in browser RAM: it computes the minimum RMS across 500ms sliding windows (50ms step) while ignoring digital zero-silence regions below -95 dBFS, catching real HVAC hum or preamp hiss immediately.',
+  },
+  {
+    q: 'Why should I limit to -3.2 dBTP when Audible ACX specifies -3.0 dB peak?',
+    a: 'ACX checks the final uploaded MP3 file. Lossy 192 kbps MP3 encoding alters waveform phase and can push a -3.0 dBFS WAV up to -2.6 dBFS after encoding. Setting a -3.2 dBTP True Peak limiter ceiling leaves clean encoding headroom so every MP3 chapter passes on the first try.',
+  },
+  {
+    q: 'Can I pass ACX RMS (-23 to -18 dB) if my file shows -20.0 LUFS?',
+    a: 'Usually yes. For single-narrator spoken voice, -20.0 LUFS Integrated typically tracks between -20.5 and -22.2 dB RMS depending on voice timber and pause density. Always verify the live green ACX QC RMS badge on the OLED deck before exporting.',
+  },
+  {
+    q: 'Does LUFSDeck upload unreleased manuscripts or ACX publisher chapters?',
+    a: 'Never. All WebAudio decoding, K-weighting, 500ms noise floor scanning, brickwall WAV normalization, and PDF-1.4 compliance reports execute 100% locally inside your browser RAM with zero server transmission.',
+  },
+];
+
+const sweetwater = SITE.defaultAffiliates.find((a) => a.slug === 'sweetwater')!;
+const thomann = SITE.defaultAffiliates.find((a) => a.slug === 'thomann')!;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'LUFSDeck Audible ACX 3-Point Audio Checker',
+    url: canonical,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any (Browser-Based)',
+    description: pageDesc,
+    offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Audible ACX Spec', item: `${SITE.url}/platforms/audible-acx-rms-lufs/` },
+      { '@type': 'ListItem', position: 3, name: 'ACX Audio Checker', item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: acxFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  canonical={canonical}
+  pageType="tool-acx-check"
+  jsonLd={jsonLd}
+>
+  <!-- Compact Studio Title Strip so Hardware Deck sits immediately above the fold -->
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-2 sm:pt-4 pb-0.5 flex flex-wrap items-baseline justify-between gap-1 sm:gap-2" data-track-sec="acx_tool_hero">
+    <h1 class="text-sm sm:text-xl font-bold tracking-tight" style="color:var(--ink)">
+      Audible ACX 3-Point Audio Checker Online
+    </h1>
+    <p class="font-mono text-[9.5px] sm:text-xs truncate max-w-full" style="color:var(--ink-muted)">
+      RMS (-23..-18 dB) · Peak (&lt;= -3.0 dB) · 500ms Floor (&lt;= -60 dB)
+    </p>
+  </div>
+
+  <!-- Primary Above-the-Fold Hardware Deck pre-configured for Audible ACX -->
+  <LufsHardwareDeck lang="en" initialPlatform="acx" initialClip="podcast-raw" />
+
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-8 sm:pt-12 space-y-10">
+    <!-- 1. Official Audible ACX Technical Requirements Table -->
+    <section class="space-y-4" data-track-sec="acx_spec_table">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            AUDIBLE / ACX AUTOMATED QC CHECKLIST
+          </span>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            Exact ACX Audiobook Submission Specs (2026)
+          </h2>
+        </div>
+        <a href="/platforms/audible-acx-rms-lufs/" class="keycap !py-1.5 !px-3 !text-[10.5px]">
+          Full ACX Spec &amp; Calculator -&gt;
+        </a>
+      </div>
+
+      <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#0E1113] text-[#CBD5E1] font-mono text-[11px] uppercase tracking-wider">
+                <th class="px-4 py-3">ACX QC Gate</th>
+                <th class="px-4 py-3">Mandatory Spec</th>
+                <th class="px-4 py-3">Mastering Target</th>
+                <th class="px-4 py-3">Why Chapters Fail</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5C3BC] bg-[#F3F2EE]">
+              {acxSpecs.map((row) => (
+                <tr class="hover:bg-[#ECEAE4]">
+                  <td class="px-4 py-3 font-bold text-[#16181A] align-top whitespace-nowrap">{row.metric}</td>
+                  <td class="px-4 py-3 font-mono font-bold text-[#CC4100] align-top whitespace-nowrap">{row.requirement}</td>
+                  <td class="px-4 py-3 font-mono font-semibold text-[#0F7A49] align-top whitespace-nowrap">{row.recommended}</td>
+                  <td class="px-4 py-3 text-[#4B4E52] leading-relaxed align-top">{row.why}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Copyable 44.1 kHz 192k CBR Mono MP3 FFmpeg Command -->
+    <section class="ui-card p-5 sm:p-6 space-y-4" data-track-sec="acx_ffmpeg_cli">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            ACX MASTERING &amp; MP3 ENCODE CLI
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5" style="color:var(--ink)">
+            2-Pass FFmpeg Command (44.1 kHz · 192 kbps CBR Mono MP3)
+          </h2>
+        </div>
+        <button
+          type="button"
+          id="acxCopyFfmpegBtn"
+          data-copy-code={acxFfmpegCmd}
+          class="keycap dark !py-1.5 !px-3 !text-[10.5px]"
+        >
+          Copy ACX FFmpeg CLI
+        </button>
+      </div>
+      <pre class="rounded-md p-4 font-mono text-[11px] leading-relaxed overflow-x-auto bg-[#0E1113] text-[#E7F2F5] border border-[#272D33]"><code>{acxFfmpegCmd}</code></pre>
+      <p class="text-xs leading-relaxed" style="color:var(--ink-muted)">
+        Tip: Drop your rendered MP3 or WAV back into the hardware deck above to verify all three green ACX QC badges (RMS, Peak, and 500ms Noise Floor) before uploading to ACX or Findaway Voices.
+      </p>
+    </section>
+
+    <!-- 3. Honest "When to Walk Away" + Quick Links -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5" data-track-sec="acx_walk_away">
+      <div class="ui-card p-5 sm:p-6 border-l-4 border-l-[#FF5500] space-y-3">
+        <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+          WHEN TO WALK AWAY · HONEST LIMITS
+        </span>
+        <h2 class="text-lg font-bold" style="color:var(--ink)">
+          What Automated ACX Meters Cannot Catch
+        </h2>
+        <ul class="space-y-2 text-xs sm:text-sm leading-relaxed list-disc pl-5" style="color:#3A3D41">
+          <li><strong>Mouth Clicks, Plosives &amp; Sibilance:</strong> Passing -20 dB RMS and -3.0 dB peak does not catch wet mouth clicks or harsh 7 kHz "S" spikes that fail ACX human listening review (use iZotope RX De-click or a pop filter).</li>
+          <li><strong>Heavy Room Echo &amp; Reverb:</strong> An untreated drywall room can still read -64 dBFS during pauses while sounding hollow during speech; hang acoustic blankets before recording.</li>
+          <li><strong>Aggressive Noise Gates:</strong> Gating pauses down to digital -infinity dB tricks naive meters but causes ACX QA to flag unnatural dead-air dropouts.</li>
+        </ul>
+      </div>
+
+      <div class="ui-card p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--ink-muted)">
+            PRO MASTERING &amp; RELATED GUIDES
+          </span>
+          <h2 class="text-lg font-bold" style="color:var(--ink)">
+            Export Normalized WAV + Client Compliance PDF
+          </h2>
+          <p class="text-xs sm:text-sm leading-relaxed" style="color:var(--ink-muted)">
+            Need to deliver normalized 16/24-bit WAV masters with a -3.2 dBTP brickwall ceiling and attach a 10-platform + ACX QC PDF certificate to publisher invoices?
+          </p>
+          <ul class="space-y-2 font-mono text-xs font-semibold">
+            <li><a href="/standards/acx-audiobook-compliance-troubleshooting/" class="text-[#CC4100] hover:underline">ACX Rejection Troubleshooting Guide -&gt;</a></li>
+            <li><a href="/platforms/audible-acx-rms-lufs/" class="text-[#16181A] hover:text-[#FF5500] hover:underline">Audible ACX Spec &amp; Gain-Shift Calculator -&gt;</a></li>
+            <li><a href="/platforms/apple-podcasts-lufs/" class="text-[#16181A] hover:text-[#FF5500] hover:underline">Apple Podcasts -16 LUFS Standard -&gt;</a></li>
+          </ul>
+        </div>
+        <a href="/pricing/" class="keycap orange w-full !py-2.5 !text-xs">
+          Inspect $29 Broadcast Master Pack &amp; Samples -&gt;
+        </a>
+      </div>
+    </section>
+
+    <!-- 4. Contextual Low-Noise Voice Hardware Strip (FTC Disclosed) -->
+    <section class="ui-card p-5 sm:p-6 space-y-4" data-track-sec="acx_affiliates">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-mono text-[10px] font-bold tracking-[0.14em] uppercase" style="color:var(--orange)">
+            LOW-SELF-NOISE AUDIOBOOK CAPTURE
+          </span>
+          <h2 class="text-lg font-bold mt-0.5" style="color:var(--ink)">
+            Hit &lt;= -65 dBFS Noise Floor at the Microphone
+          </h2>
+        </div>
+        <span class="font-mono text-[9.5px] px-2 py-1 rounded border" style="background:rgba(0,0,0,0.04);border-color:#C5C3BC;color:var(--ink-muted)">
+          FTC Disclosure: Partner links via /api/go may earn a referral commission at zero extra cost.
+        </span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-lg border p-4 flex flex-col justify-between gap-3" style="background:rgba(255,255,255,0.48);border-color:#C5C3BC">
+          <div class="space-y-1">
+            <span class="inline-block font-mono text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded" style="background:rgba(255,85,0,0.12);color:var(--orange)">{sweetwater.badge}</span>
+            <h3 class="text-sm font-bold" style="color:var(--ink)">{sweetwater.name}</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--ink-muted)">{sweetwater.desc}</p>
+          </div>
+          <a href="/api/go?p=sweetwater&pos=acx_tool" target="_blank" rel="sponsored nofollow noopener" class="keycap dark w-full !py-2 !text-[10.5px]">
+            {sweetwater.ctaLabel}
+          </a>
+        </div>
+        <div class="rounded-lg border p-4 flex flex-col justify-between gap-3" style="background:rgba(255,255,255,0.48);border-color:#C5C3BC">
+          <div class="space-y-1">
+            <span class="inline-block font-mono text-[9.5px] font-bold uppercase px-1.5 py-0.5 rounded" style="background:rgba(255,85,0,0.12);color:var(--orange)">{thomann.badge}</span>
+            <h3 class="text-sm font-bold" style="color:var(--ink)">{thomann.name}</h3>
+            <p class="text-xs leading-relaxed" style="color:var(--ink-muted)">{thomann.desc}</p>
+          </div>
+          <a href="/api/go?p=thomann&pos=acx_tool" target="_blank" rel="sponsored nofollow noopener" class="keycap dark w-full !py-2 !text-[10.5px]">
+            {thomann.ctaLabel}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ACX FAQ -->
+    <section class="ui-card p-5 sm:p-6 space-y-4" data-track-sec="acx_faq">
+      <h2 class="text-lg sm:text-xl font-bold" style="color:var(--ink)">
+        Audible ACX Audio Checker FAQ
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {acxFaqs.map((faq) => (
+          <details class="rounded-lg border p-4" style="background:rgba(255,255,255,0.52);border-color:#C5C3BC" open>
+            <summary class="cursor-pointer font-bold text-xs sm:text-sm list-none flex items-center justify-between gap-2" style="color:var(--ink)">
+              <span>{faq.q}</span>
+              <span class="faq-icon font-mono text-xs shrink-0" style="color:var(--orange)" aria-hidden="true"></span>
+            </summary>
+            <p class="mt-2 text-xs leading-relaxed" style="color:var(--ink-muted)">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { safeCopyText, trackEvent } from '@mf/core/client/checkout';
+
+    const btn = document.getElementById('acxCopyFfmpegBtn') as HTMLButtonElement | null;
+    btn?.addEventListener('click', async () => {
+      const code = btn.getAttribute('data-copy-code') || '';
+      const ok = await safeCopyText(code);
+      if (ok) {
+        const prev = btn.textContent;
+        btn.textContent = 'Copied ACX CLI';
+        trackEvent('tool_interact', 'copy_ffmpeg_acx_tool');
+        window.setTimeout(() => {
+          btn.textContent = prev;
+        }, 2000);
+      }
+    });
+  </script>
+</BaseLayout>

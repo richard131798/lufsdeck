@@ -1,0 +1,576 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { PLATFORM_TARGETS, type PlatformTarget } from '../../data/audio';
+
+const pageTitle = '10 Streaming & Broadcast LUFS Targets | LUFSDeck';
+const pageDesc =
+  '2026 LUFS loudness normalization targets, True Peak dBTP ceilings, and LRA ranges for Spotify, YouTube, Apple Podcasts, TikTok, ACX, Netflix, EBU R128, and ATSC A/85.';
+const canonical = `${SITE.url}/platforms/`;
+
+const LRA_GUIDE: Record<string, string> = {
+  spotify: '5 to 9 LU',
+  youtube: '5 to 10 LU',
+  apple_podcasts: '4 to 8 LU',
+  apple_music: '6 to 12 LU',
+  tiktok: '4 to 6 LU',
+  twitch: '5 to 8 LU',
+  acx: '4 to 7 LU',
+  netflix: '10 to 18 LU',
+  ebu_r128: '6 to 15 LU',
+  atsc_a85: '6 to 15 LU',
+};
+
+const CATEGORIES: PlatformTarget['category'][] = [
+  'Music Streaming',
+  'Video & Social',
+  'Podcast & Spoken',
+  'Broadcast TV',
+];
+
+const platformFaqs = [
+  {
+    q: 'Can I upload one single stereo master to Spotify, YouTube, and Apple Music?',
+    a: 'Yes. Deliver one clean 24-bit WAV master hitting -14.0 to -11.0 LUFS Integrated with True Peak capped strictly at -1.0 dBTP (or -2.0 dBTP if hotter than -11 LUFS). Spotify, YouTube, and Apple Music all apply clean linear gain matching without adding extra compression.',
+  },
+  {
+    q: 'Why does YouTube sound quieter than Spotify when both target -14 LUFS?',
+    a: 'Spotify Normal mode boosts quiet tracks up to -14 LUFS with a soft limiter, whereas YouTube is strictly one-way: YouTube turns loud videos down to -14 LUFS but NEVER boosts quiet uploads.',
+  },
+  {
+    q: 'What is the safest True Peak ceiling for broadcast TV vs podcasts?',
+    a: 'Use -1.0 dBTP for Apple Podcasts, Spotify, YouTube, and European EBU R128 broadcast; -2.0 dBTP for US ATSC A/85 TV and Netflix cinema; and -3.0 dB maximum peak for Audible ACX audiobooks.',
+  },
+];
+
+const ffmpegTwoPassCmd = `# Pass 1: Measure ITU-R BS.1770-4 loudness & True Peak
+ffmpeg -i input.wav -af "loudnorm=I=-14.0:TP=-1.0:LRA=7:print_format=json" -f null -
+
+# Pass 2: Linear two-pass normalization (pre-filled with your calculator input)
+ffmpeg -i input.wav -af "loudnorm=I=-14.0:TP=-1.0:LRA=7:measured_I=-11.5:measured_TP=-1.2:measured_LRA=7.0:measured_thresh=-21.5:offset=0.0:linear=true" -ar 48000 -c:a pcm_s24le master-14lufs-24bit.wav`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Streaming & Broadcast LUFS Loudness Standards Matrix',
+    url: canonical,
+    description: pageDesc,
+    hasPart: PLATFORM_TARGETS.map((p) => ({
+      '@type': 'WebPage',
+      name: `${p.name} (${p.targetLufs.toFixed(1)} LUFS / ${p.maxTruePeakDb.toFixed(1)} dBTP)`,
+      url: `${SITE.url}/platforms/${p.slug}/`,
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: '2026 Streaming, Podcast & Broadcast LUFS Loudness Standards Matrix',
+    description: pageDesc,
+    url: canonical,
+    author: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: 'Platforms', item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: platformFaqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  canonical={canonical}
+  pageType="platforms-index"
+  jsonLd={jsonLd}
+>
+  <div class="ld-chassis-page">
+    <section class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 space-y-10" data-track-sec="platforms_hero">
+      <!-- Top Aluminum Chassis Header -->
+      <header class="ld-panel p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-2 font-mono text-xs text-[#6C6F73]">
+            <a href="/" class="hover:underline text-[#FF5500] font-semibold">LUFSDeck</a>
+            <span>/</span>
+            <span class="text-[#16181A] font-semibold">Platforms</span>
+          </nav>
+          <span class="ld-tag">ITU-R BS.1770-4 REFERENCE · 10 STANDARDS</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+          <div class="lg:col-span-8 space-y-3">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#16181A] leading-tight">
+              Streaming &amp; Broadcast LUFS Loudness Matrix
+            </h1>
+            <p class="text-sm sm:text-base text-[#4B4E52] leading-relaxed max-w-3xl">
+              Exact 2026 Integrated LUFS targets, True Peak (dBTP) ceilings, recommended Loudness Range (LRA), and normalization engine behavior across 10 music, video, podcast, audiobook, and television delivery specs. Click any platform to inspect gain staging checklists or launch the hardware deck pre-calibrated to that target.
+            </p>
+          </div>
+
+          <div class="lg:col-span-4">
+            <div class="ld-oled p-4 space-y-2">
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[#94A3B8]">
+                <span>QUICK TELEMETRY RANGE</span>
+                <span class="text-[#4ADE80]">● LIVE REF</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3 pt-1 font-mono tabular-nums">
+                <div>
+                  <div class="text-[10px] text-[#94A3B8]">WEB / STREAM</div>
+                  <div class="text-lg font-bold text-[#F8FAFC]">-14 to -16 LUFS</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-[#94A3B8]">TV / CINEMA</div>
+                  <div class="text-lg font-bold text-[#FF5500]">-23 to -27 LKFS</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Complete 10-Platform Loudness Comparison Matrix -->
+      <section class="space-y-4" data-track-sec="platforms_matrix">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              MASTER COMPARISON TABLE
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#16181A] mt-1">
+              All 10 Platform Loudness Targets Side by Side
+            </h2>
+          </div>
+          <a href="/#lufs-deck" class="ld-btn-primary">
+            Launch Free LUFS Meter -&gt;
+          </a>
+        </div>
+
+        <div class="ld-panel overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-[#0E1113] text-[#CBD5E1] font-mono text-[11px] uppercase tracking-wider">
+                  <th class="px-4 py-3.5">Platform</th>
+                  <th class="px-4 py-3.5">Target LUFS</th>
+                  <th class="px-4 py-3.5">True Peak Max</th>
+                  <th class="px-4 py-3.5">LRA Window</th>
+                  <th class="px-4 py-3.5">Normalization Engine</th>
+                  <th class="px-4 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#C5C3BC] bg-[#F3F2EE]">
+                {PLATFORM_TARGETS.map((p) => {
+                  const lufsUnit = p.id === 'netflix' || p.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+                  const lra = LRA_GUIDE[p.id] || '6 to 10 LU';
+                  const normBehavior = p.turnsUpQuiet
+                    ? 'Turns loud down AND boosts quiet tracks (with limiter)'
+                    : 'One-way or QC gate: attenuates/rejects loud, never boosts quiet';
+                  return (
+                    <tr class="hover:bg-[#ECEAE4] transition-colors">
+                      <td class="px-4 py-3.5 align-top">
+                        <a href={`/platforms/${p.slug}/`} class="font-bold text-[#16181A] hover:text-[#FF5500] block">
+                          {p.name}
+                        </a>
+                        <span class="font-mono text-[10px] uppercase tracking-wider text-[#6C6F73]">
+                          {p.category} · +/- {p.toleranceLu.toFixed(1)} LU
+                        </span>
+                      </td>
+                      <td class="px-4 py-3.5 font-mono font-bold tabular-nums text-[#16181A] whitespace-nowrap align-top">
+                        {p.targetLufs.toFixed(1)} {lufsUnit}
+                      </td>
+                      <td class="px-4 py-3.5 font-mono font-bold tabular-nums text-[#FF5500] whitespace-nowrap align-top">
+                        {p.maxTruePeakDb.toFixed(1)} dBTP
+                      </td>
+                      <td class="px-4 py-3.5 font-mono tabular-nums text-[#374151] whitespace-nowrap align-top">
+                        {lra}
+                      </td>
+                      <td class="px-4 py-3.5 text-[#4B4E52] max-w-xs align-top leading-snug">
+                        <span class={`inline-block font-mono text-[10px] font-bold px-1.5 py-0.5 rounded mr-1.5 ${p.turnsUpQuiet ? 'bg-[#DCFCE7] text-[#166534]' : 'bg-[#FEF3C7] text-[#92400E]'}`}>
+                          {p.turnsUpQuiet ? 'TWO-WAY' : 'ATTENUATE / QC'}
+                        </span>
+                        {normBehavior}
+                      </td>
+                      <td class="px-4 py-3.5 text-right whitespace-nowrap align-top">
+                        <div class="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-2">
+                          <a href={`/platforms/${p.slug}/`} class="ld-btn-ghost text-[11px]">
+                            Spec Sheet
+                          </a>
+                          <a href={`/?platform=${p.slug}#lufs-deck`} class="ld-btn-accent-sm text-[11px]">
+                            Test Live ->
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Multi-Platform Gain-Shift Mini-Calculator + 2-Pass FFmpeg CLI -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5" data-track-sec="platforms_calc_ffmpeg">
+        <div class="lg:col-span-6 ld-panel p-5 sm:p-6 space-y-4">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+              INSTANT GAIN-SHIFT MINI-CALCULATOR
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A] mt-0.5">
+              Simulate Loudness Penalty Across 6 Delivery Targets
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block space-y-1">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">Measured LUFS</span>
+              <input
+                id="hubCalcLufs"
+                name="measured_lufs"
+                type="number"
+                step="0.1"
+                min="-45"
+                max="-3"
+                value="-11.5"
+                class="w-full rounded-md border border-[#B8B6AE] bg-[#F3F2EE] px-3 py-2 font-mono text-sm font-bold text-[#16181A]"
+              />
+            </label>
+            <label class="block space-y-1">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">True Peak (dBTP)</span>
+              <input
+                id="hubCalcTp"
+                name="measured_tp"
+                type="number"
+                step="0.1"
+                min="-24"
+                max="3"
+                value="-1.2"
+                class="w-full rounded-md border border-[#B8B6AE] bg-[#F3F2EE] px-3 py-2 font-mono text-sm font-bold text-[#16181A]"
+              />
+            </label>
+          </div>
+
+          <div id="hubCalcResults" class="ld-oled p-3.5 space-y-1.5 font-mono text-xs tabular-nums"></div>
+
+          <div class="pt-1">
+            <a
+              id="hubOpenDeckLink"
+              href="/?platform=spotify-lufs&lufs=-11.5&tp=-1.2#lufs-deck"
+              class="ld-btn-primary w-full text-center"
+            >
+              Open in Hardware Deck -&gt;
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 ld-panel p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+                  2-PASS FFMPEG CLI REFERENCE
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A] mt-0.5">
+                  Copyable Linear Loudnorm Command (-14 LUFS)
+                </h2>
+              </div>
+              <button
+                type="button"
+                id="hubCopyFfmpegBtn"
+                data-copy-code={ffmpegTwoPassCmd}
+                class="ld-btn-accent-sm text-[11px] cursor-pointer shrink-0"
+              >
+                Copy CLI
+              </button>
+            </div>
+            <pre class="rounded-md p-3.5 font-mono text-[11px] leading-relaxed overflow-x-auto bg-[#0E1113] text-[#E7F2F5] border border-[#272D33]"><code id="hubFfmpegCode">{ffmpegTwoPassCmd}</code></pre>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C6F73]">
+              CODEC &amp; HEADROOM BENCHMARKS
+            </div>
+            <ul class="space-y-1 text-xs text-[#4B4E52] list-disc pl-5 leading-relaxed">
+              <li><strong>Ogg Vorbis / AAC 96-320 kbps (Spotify, Apple):</strong> Leave at least -1.0 dBTP headroom (-2.0 dBTP for hot masters above -11 LUFS) to prevent +0.5 to +1.5 dB inter-sample overshoot.</li>
+              <li><strong>Opus 128-160 kbps (YouTube):</strong> One-way attenuation only; raw -22 LUFS camera voiceovers stay 8 dB quieter than -14 LUFS creator channels (0% automatic boost).</li>
+              <li><strong>ITU-R BS.1770-4 Gating:</strong> 400 ms overlapping blocks (75% overlap / 100 ms hop) with -70 LUFS absolute gate and -10 LU relative gate at 44.1 kHz, 48 kHz, or 96 kHz.</li>
+              <li><strong>Broadcast PCM (EBU R128 / ATSC A/85):</strong> Deliver 48 kHz / 24-bit WAV strictly inside -23.0 LUFS (+/- 0.5 LU) or -24.0 LKFS (-2.0 dBTP max); Audible ACX mandates 44.1 kHz / 192 kbps CBR MP3 with &le; -60 dB noise floor.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grouped Category Cards -->
+      <section class="space-y-8" data-track-sec="platforms_categories">
+        {CATEGORIES.map((cat) => {
+          const items = PLATFORM_TARGETS.filter((p) => p.category === cat);
+          return (
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-[#C5C3BC] pb-2">
+                <h2 class="text-lg font-extrabold text-[#16181A]">{cat}</h2>
+                <span class="font-mono text-xs text-[#6C6F73]">{items.length} specs</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {items.map((p) => {
+                  const lufsUnit = p.id === 'netflix' || p.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+                  return (
+                    <article class="ld-panel p-5 flex flex-col justify-between gap-4">
+                      <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[#6C6F73]">
+                            {p.shortName}
+                          </span>
+                          <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#0E1113] text-[#4ADE80] tabular-nums">
+                            {p.targetLufs.toFixed(1)} {lufsUnit}
+                          </span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-[#16181A]">
+                          <a href={`/platforms/${p.slug}/`} class="hover:text-[#FF5500] transition-colors">
+                            {p.name}
+                          </a>
+                        </h3>
+                        <p class="text-xs text-[#4B4E52] leading-relaxed">
+                          {p.uniqueIntro}
+                        </p>
+                      </div>
+
+                      <div class="pt-3 border-t border-[#D1CFC8] flex items-center justify-between gap-2">
+                        <span class="font-mono text-[11px] text-[#6C6F73] tabular-nums">
+                          Peak: <strong class="text-[#16181A]">{p.maxTruePeakDb.toFixed(1)} dBTP</strong>
+                        </span>
+                        <div class="flex items-center gap-2">
+                          <a href={`/platforms/${p.slug}/`} class="font-mono text-xs font-bold text-[#16181A] hover:text-[#FF5500]">
+                            Details
+                          </a>
+                          <a href={`/?platform=${p.slug}#lufs-deck`} class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+                            Test ->
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      <!-- Platform Matrix FAQ -->
+      <section class="ld-panel p-6 space-y-4" data-track-sec="platforms_faq">
+        <h2 class="text-xl font-extrabold text-[#16181A]">
+          Loudness Target &amp; True Peak FAQ
+        </h2>
+        <div class="space-y-3">
+          {platformFaqs.map((faq) => (
+            <details class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-lg p-4" open>
+              <summary class="cursor-pointer font-bold text-sm text-[#16181A] list-none flex items-center justify-between gap-2">
+                <span>{faq.q}</span>
+                <span class="faq-icon font-mono text-xs text-[#FF5500] shrink-0" aria-hidden="true"></span>
+              </summary>
+              <p class="mt-2 text-xs sm:text-sm text-[#4B4E52] leading-relaxed">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- Bottom Pro Pack + Regional Hubs Strip -->
+      <section class="ld-panel p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5" data-track-sec="platforms_footer_cta">
+        <div class="space-y-1.5 max-w-2xl">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+            BROWSER-LOCAL MASTERING WORKFLOW
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+            Need Normalized WAV Exports &amp; PDF Compliance Certificates?
+          </h2>
+          <p class="text-xs sm:text-sm text-[#4B4E52] leading-relaxed">
+            Live ITU-R BS.1770-4 metering across all 10 targets is free forever. Upgrade once ($29, zero subscription) to export true-peak-limited WAV masters and client-ready PDF-1.4 compliance reports locally in RAM.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3 shrink-0">
+          <a href="/pricing/" class="ld-btn-primary">
+            View $29 Pro Pack ->
+          </a>
+          <a href="/de/" class="ld-btn-ghost">
+            Deutsch (EBU R128)
+          </a>
+          <a href="/ja/" class="ld-btn-ghost">
+            日本語 (ARIB TR-B32)
+          </a>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    import { safeCopyText, trackEvent } from '@mf/core/client/checkout';
+
+    const lufsInput = document.getElementById('hubCalcLufs') as HTMLInputElement | null;
+    const tpInput = document.getElementById('hubCalcTp') as HTMLInputElement | null;
+    const resultsEl = document.getElementById('hubCalcResults');
+    const hubFfmpegCode = document.getElementById('hubFfmpegCode');
+    const copyBtn = document.getElementById('hubCopyFfmpegBtn') as HTMLButtonElement | null;
+    const openDeckLink = document.getElementById('hubOpenDeckLink') as HTMLAnchorElement | null;
+
+    const HUB_TARGETS = [
+      { name: 'Spotify', target: -14.0, tol: 1.0, peak: -1.0, boosts: true },
+      { name: 'YouTube', target: -14.0, tol: 1.0, peak: -1.0, boosts: false },
+      { name: 'Apple Podcasts', target: -16.0, tol: 1.0, peak: -1.0, boosts: false },
+      { name: 'Audible ACX', target: -20.0, tol: 2.0, peak: -3.0, boosts: false },
+      { name: 'EBU R128 (EU)', target: -23.0, tol: 0.5, peak: -1.0, boosts: false },
+      { name: 'ATSC A/85 (US)', target: -24.0, tol: 2.0, peak: -2.0, boosts: false },
+    ];
+
+    function renderHubCalc() {
+      if (!lufsInput || !tpInput || !resultsEl) return;
+      const lufs = Number(lufsInput.value);
+      const tp = Number(tpInput.value);
+      if (!Number.isFinite(lufs) || !Number.isFinite(tp)) return;
+
+      resultsEl.innerHTML = HUB_TARGETS.map((t) => {
+        const trim = Number((t.target - lufs).toFixed(1));
+        const shift = trim > 0 && !t.boosts ? 0 : trim;
+        const peakOk = tp <= t.peak + 0.05;
+        const lufsOk = Math.abs(lufs - t.target) <= t.tol;
+        const verdict = peakOk && lufsOk ? 'PASS' : !peakOk ? 'CLIP RISK' : trim < 0 ? 'PENALTY' : 'TOO QUIET';
+        const color = verdict === 'PASS' ? '#4ADE80' : verdict === 'CLIP RISK' ? '#F87171' : '#FBBF24';
+        const trimTxt = `${trim >= 0 ? '+' : ''}${trim.toFixed(1)} dB`;
+        const shiftTxt = trim > 0 && !t.boosts ? '0.0 dB (no boost)' : `${shift >= 0 ? '+' : ''}${shift.toFixed(1)} dB`;
+        return `<div class="flex items-center justify-between gap-2 py-1 border-b border-white/10 last:border-b-0">
+          <span class="text-[#E7F2F5] font-semibold">${t.name}</span>
+          <span class="text-[#94A3B8]">Trim ${trimTxt} · Play ${shiftTxt}</span>
+          <span style="color:${color}" class="font-bold">${verdict}</span>
+        </div>`;
+      }).join('');
+
+      const thresh = (lufs - 10.0).toFixed(1);
+      const liveCmd = [
+        '# Pass 1: Measure ITU-R BS.1770-4 loudness & True Peak',
+        'ffmpeg -i input.wav -af "loudnorm=I=-14.0:TP=-1.0:LRA=7:print_format=json" -f null -',
+        '',
+        '# Pass 2: Linear two-pass normalization (pre-filled with your calculator input)',
+        `ffmpeg -i input.wav -af "loudnorm=I=-14.0:TP=-1.0:LRA=7:measured_I=${lufs.toFixed(1)}:measured_TP=${tp.toFixed(1)}:measured_LRA=7.0:measured_thresh=${thresh}:offset=0.0:linear=true" -ar 48000 -c:a pcm_s24le master-14lufs-24bit.wav`,
+      ].join('\n');
+      if (hubFfmpegCode) hubFfmpegCode.textContent = liveCmd;
+      if (copyBtn) copyBtn.setAttribute('data-copy-code', liveCmd);
+      if (openDeckLink) {
+        const q = new URLSearchParams({
+          platform: 'spotify-lufs',
+          lufs: lufs.toFixed(1),
+          tp: tp.toFixed(1),
+        });
+        openDeckLink.setAttribute('href', `/?${q.toString()}#lufs-deck`);
+      }
+    }
+
+    lufsInput?.addEventListener('input', renderHubCalc);
+    tpInput?.addEventListener('input', renderHubCalc);
+    renderHubCalc();
+
+    copyBtn?.addEventListener('click', async () => {
+      const code = copyBtn.getAttribute('data-copy-code') || '';
+      const ok = await safeCopyText(code);
+      if (ok) {
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = 'Copied CLI';
+        trackEvent('tool_interact', 'copy_ffmpeg_hub');
+        window.setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .ld-chassis-page {
+    background: #E6E5E0;
+    color: #16181A;
+    min-height: 100%;
+  }
+  .ld-panel {
+    background: #ECEAE4;
+    border: 1px solid #C5C3BC;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 2px 6px rgba(22, 24, 26, 0.06);
+  }
+  .ld-oled {
+    background: #0E1113;
+    border: 1px solid #272D33;
+    border-radius: 8px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+  }
+  .ld-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    background: #E0DED7;
+    color: #3F4246;
+    border: 1px solid #C5C3BC;
+  }
+  .ld-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.15rem;
+    border-radius: 6px;
+    background: #FF5500;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 4px rgba(255, 85, 0, 0.28);
+  }
+  .ld-btn-primary:hover {
+    filter: brightness(0.94);
+  }
+  .ld-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.9rem;
+    border-radius: 6px;
+    background: #F3F2EE;
+    color: #16181A;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid #B8B6AE;
+  }
+  .ld-btn-ghost:hover {
+    border-color: #FF5500;
+    color: #FF5500;
+  }
+  .ld-btn-accent-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.8rem;
+    border-radius: 6px;
+    background: #16181A;
+    color: #FFFFFF;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .ld-btn-accent-sm:hover {
+    background: #FF5500;
+  }
+</style>

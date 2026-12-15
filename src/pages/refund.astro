@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const title = '14-Day Refund Policy ($29 Pro Pack) | LUFSDeck';
+const description =
+  'Clear 14-day refund and cancellation policy for the one-time $29 LUFSDeck Broadcast Master Pack on lufsdeck.com, plus FTC affiliate disclosure.';
+const canonical = `${SITE.url}/refund/`;
+const effectiveDate = 'December 14, 2026';
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Refund Policy', item: canonical },
+  ],
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="refund"
+  jsonLd={breadcrumbLd}
+>
+  <article class="mx-auto max-w-3xl px-4 sm:px-6 py-10 sm:py-14 space-y-8 text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">Refund Policy</span>
+    </nav>
+
+    <header class="pb-6 space-y-2" style="border-bottom: 1px solid var(--border, #C5C3BC);">
+      <p class="font-mono text-xs font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+        Customer Protection
+      </p>
+      <h1 class="text-3xl sm:text-4xl font-bold" style="color: var(--ink, #252729);">
+        14-Day Refund &amp; Cancellation Policy
+      </h1>
+      <p class="font-mono text-xs" style="color: var(--muted, #575A5E);">
+        Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})
+      </p>
+    </header>
+
+    <section class="p-5 rounded-xl space-y-2" style="background: #121518; border: 1px solid #272B30; border-left: 4px solid var(--accent, #FF5500); color: #F3F2EE;">
+      <div class="font-mono text-[11px] font-bold uppercase tracking-wider" style="color: #FF9F1C;">
+        Plain-English Guarantee · {SITE.productName} ({SITE.priceDisplay})
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed text-white">
+        Every {SITE.priceDisplay} one-time purchase of the {SITE.productName} is backed by a straightforward 14-calendar-day refund policy. There are zero recurring subscriptions, zero hidden renewal fees, and zero audio files stored on our servers.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">1. 14-Day Satisfaction Guarantee</h2>
+      <p>
+        If your one-time <strong style="color: var(--ink, #252729);">{SITE.priceDisplay} USD</strong> purchase of the {SITE.productName} on {SITE.domain} does not fit your studio mastering, podcast normalization, or browser workflow, you may request a full 100% refund within <strong style="color: var(--ink, #252729);">14 calendar days</strong> of the purchase date.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">2. How to Request a Refund</h2>
+      <ol class="list-decimal pl-5 space-y-2">
+        <li>
+          Email <a href={`mailto:${SITE.email}?subject=Refund%20Request%20-%20LUFSDeck`} class="font-semibold underline" style="color: var(--accent, #FF5500);">{SITE.email}</a> with the subject line <em>"Refund Request"</em>.
+        </li>
+        <li>
+          Include your <strong style="color: var(--ink, #252729);">Order ID</strong> or the <strong style="color: var(--ink, #252729);">checkout email address</strong> used when purchasing the {SITE.priceDisplay} Broadcast Master Pack.
+        </li>
+        <li>
+          We confirm receipt within 24 hours and issue approved refunds back to your original payment method within <strong style="color: var(--ink, #252729);">3 to 5 business days</strong> (bank posting times vary slightly by card issuer).
+        </li>
+      </ol>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">3. No Recurring Billing &amp; Unlock Deactivation</h2>
+      <p>
+        Purchases on {SITE.name} are strictly one-time payments. No recurring billing exists, so you never need to cancel a subscription to stop future charges. Upon refund completion, the associated Broadcast Master Pack unlock code is deactivated; free browser-local ITU-R BS.1770-4 metering remains available indefinitely. See our{' '}
+        <a href="/terms/" class="font-semibold underline" style="color: var(--accent, #FF5500);">Terms of Service</a> for complete terms.
+      </p>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">4. Third-Party Audio Gear &amp; Plugin Purchases (FTC Disclosure)</h2>
+      <p>
+        {SITE.name} links to independent authorized pro-audio retailers and software stores (Sweetwater, B&amp;H Pro Audio, Thomann, Plugin Boutique, and Riverside.fm) via <code class="font-mono text-xs">/api/go</code> partner redirects. If you purchase microphones, interfaces, or DAW plugins on a third-party retailer website, shipping, warranties, and returns are governed exclusively by that vendor's published return policy.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

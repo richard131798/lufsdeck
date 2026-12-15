@@ -1,0 +1,234 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const title = 'Contact LUFSDeck: Support, Errata & Licensing';
+const description =
+  'Contact the LUFSDeck engineering desk at master@lufsdeck.com for unlock code recovery, broadcast spec errata, post-house licensing, and audio partnerships.';
+const canonical = `${SITE.url}/contact/`;
+
+const contactLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: `Contact ${SITE.name}`,
+  url: canonical,
+  description,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    email: SITE.email,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Contact', item: canonical },
+  ],
+};
+
+const faqs = [
+  {
+    q: 'How do I recover my $29 Broadcast Master Pack unlock code if I switch browsers or computers?',
+    a: 'Email master@lufsdeck.com with the email address or Order ID used during checkout. We verify your purchase record and resend your active unlock code within 24 hours so you can reactivate local WAV mastering on your new workstation immediately.',
+  },
+  {
+    q: 'Does LUFSDeck upload or store my audio files during support or troubleshooting?',
+    a: 'No. All ITU-R BS.1770-4 K-weighting, 4x oversampled True Peak inspection, and WAV normalization run strictly inside your browser RAM. When reporting a browser decoding issue, send only the file format, sample rate (e.g., 48 kHz 24-bit WAV), browser version, and observed meter reading rather than raw client audio.',
+  },
+  {
+    q: 'Can audio engineering schools, podcast networks, or blogs embed the LUFSDeck meter?',
+    a: 'Yes. Append ?embed=1 to any preset link (for example https://lufsdeck.com/?embed=1&platform=ebu-r128-europe) to embed a clean zero-chrome loudness meter in course pages or studio checklists. Email master@lufsdeck.com if you need multi-seat studio licensing for the $29 Broadcast Master Pack.',
+  },
+  {
+    q: 'How do I request a refund or report a broadcast loudness specification update?',
+    a: 'For refunds within 14 calendar days of purchase, email master@lufsdeck.com with the subject line "Refund Request" and your Order ID. For broadcast errata (such as regional station updates to EBU R128, ATSC A/85, or Audible ACX tolerances), include the official technical document reference and target page URL.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  pageType="contact"
+  jsonLd={[contactLd, breadcrumbLd, faqLd]}
+>
+  <article class="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-14 space-y-10">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em]">
+      <a href="/" class="hover:underline" style="color: var(--muted, #575A5E);">LUFSDeck</a>
+      <span style="color: var(--border, #C5C3BC);">/</span>
+      <span style="color: var(--accent, #FF5500);">Contact</span>
+    </nav>
+
+    <header class="space-y-4 pb-6" style="border-bottom: 1px solid var(--border, #C5C3BC);" data-track-sec="contact_hero">
+      <span
+        class="inline-block font-mono text-[10px] font-bold uppercase tracking-[0.14em] px-2.5 py-1 rounded"
+        style="background: #121518; color: #20E67F;"
+      >
+        Direct Studio &amp; Broadcast Engineering Desk
+      </span>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]" style="color: var(--ink, #252729);">
+        Contact {SITE.name}
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed" style="color: var(--muted, #575A5E);">
+        Need fast unlock code recovery for the {SITE.priceDisplay} Broadcast Master Pack, spotted a regional loudness spec update, or want multi-seat licensing for a podcast network or post-production facility? Email our engineering desk directly with zero ticket queues or chatbots.
+      </p>
+    </header>
+
+    <section
+      class="p-6 sm:p-7 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+      style="background: #121518; border: 1px solid #272B30; border-left: 4px solid var(--accent, #FF5500); color: #F3F2EE;"
+      data-track-sec="contact_email_plate"
+    >
+      <div class="space-y-1.5">
+        <div class="font-mono text-[10px] font-bold uppercase tracking-[0.14em]" style="color: #FF9F1C;">
+          Primary Support Inbox · Direct Human Reply
+        </div>
+        <div class="font-mono text-xl sm:text-2xl font-bold text-white">
+          {SITE.email}
+        </div>
+        <p class="text-xs leading-relaxed" style="color: #B4B7BC;">
+          All unlock code lookups, 14-day refund requests, ITU-R BS.1770-4 errata reports, and audio dealer inquiries are handled directly from this address.
+        </p>
+      </div>
+      <a
+        href={`mailto:${SITE.email}?subject=LUFSDeck%20Studio%20Support`}
+        class="inline-flex items-center justify-center px-5 py-3 rounded-lg font-mono text-xs font-bold uppercase tracking-wider shrink-0 transition"
+        style="background: var(--accent, #FF5500); color: #FFFFFF;"
+      >
+        Email {SITE.email} &rarr;
+      </a>
+    </section>
+
+    <section class="space-y-4" data-track-sec="contact_sla">
+      <div class="space-y-1">
+        <span class="font-mono text-[10px] font-bold uppercase tracking-[0.14em]" style="color: var(--accent, #FF5500);">
+          Support Routing &amp; Turnaround
+        </span>
+        <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+          Response SLA &amp; Required Studio Details
+        </h2>
+        <p class="text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+          Including the exact reference information below lets us resolve unlock codes, WAV export questions, and spec verifications on the first reply without back-and-forth delays. Because {SITE.name} processes audio 100% locally in your browser WebAudio engine, never attach proprietary unreleased tracks unless explicitly requested.
+        </p>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[600px]">
+          <thead>
+            <tr style="background: #121518; color: #E6E5E0; border-bottom: 1px solid #272B30;">
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Inquiry Category</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">What to Include in Your Email</th>
+              <th class="px-4 py-3 font-mono text-[11px] uppercase tracking-wider">Response SLA</th>
+            </tr>
+          </thead>
+          <tbody style="color: var(--muted, #575A5E);">
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3.5 font-bold" style="color: var(--ink, #252729);">Unlock Code Recovery</td>
+              <td class="px-4 py-3.5">Checkout email address, payment provider receipt, or Order ID for the $29 Broadcast Master Pack</td>
+              <td class="px-4 py-3.5 font-mono font-bold" style="color: var(--accent, #FF5500);">Under 24 hours</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3.5 font-bold" style="color: var(--ink, #252729);">Broadcast Spec Errata</td>
+              <td class="px-4 py-3.5">LUFSDeck page URL, platform or network name (e.g., EBU R128, ATSC A/85, ACX), and official PDF or tech note link</td>
+              <td class="px-4 py-3.5 font-mono font-bold" style="color: var(--accent, #FF5500);">24 to 48 hours</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border, #C5C3BC);">
+              <td class="px-4 py-3.5 font-bold" style="color: var(--ink, #252729);">Studio / Post-House Licensing</td>
+              <td class="px-4 py-3.5">Studio or university name, workstation seat count, invoicing details, and preferred platform presets</td>
+              <td class="px-4 py-3.5 font-mono font-bold" style="color: var(--accent, #FF5500);">1 to 2 business days</td>
+            </tr>
+            <tr>
+              <td class="px-4 py-3.5 font-bold" style="color: var(--ink, #252729);">Audio Partner Inquiries</td>
+              <td class="px-4 py-3.5">Dealer, plugin vendor, or podcast platform name, product catalog focus, and partner program URL</td>
+              <td class="px-4 py-3.5 font-mono font-bold" style="color: var(--accent, #FF5500);">2 to 3 business days</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5" data-track-sec="contact_guidance">
+      <div class="p-5 rounded-xl space-y-2.5" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+          WAV Export &amp; Browser Troubleshooting
+        </span>
+        <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">
+          Fast Browser DSP Diagnostics
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+          If a very long multi-hour podcast WAV stalls during browser-local decoding, note your browser (Chrome, Safari, Firefox, Edge), device RAM, file container (WAV, MP3, FLAC, M4A), sample rate (44.1 kHz or 48 kHz), and file duration. Most mobile memory limits occur on uncompressed stereo tracks longer than 90 minutes on Safari iOS, whereas desktop Chromium handles full feature-length masters cleanly.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-xl space-y-2.5" style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);">
+        <span class="font-mono text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent, #FF5500);">
+          Embeds &amp; Read-Only MCP Access
+        </span>
+        <h2 class="text-lg font-bold" style="color: var(--ink, #252729);">
+          Classroom Widgets &amp; Automation
+        </h2>
+        <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+          Audio production programs, podcast guides, and mastering engineers are welcome to embed our live meter via <code class="font-mono text-xs">https://lufsdeck.com/?embed=1</code> or integrate our read-only JSON-RPC 2.0 endpoint at <code class="font-mono text-xs">https://lufsdeck.com/mcp</code> (30 requests/minute per IP). Contact us if your studio pipeline needs custom platform targets added to our canonical database.
+        </p>
+      </div>
+    </section>
+
+    <section class="space-y-3" data-track-sec="contact_faq">
+      <h2 class="text-2xl font-bold" style="color: var(--ink, #252729);">
+        Frequently Asked Support Questions
+      </h2>
+      {faqs.map((faq) => (
+        <details
+          class="p-5 rounded-xl"
+          style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+          open
+        >
+          <summary class="cursor-pointer font-bold text-sm" style="color: var(--ink, #252729);">
+            {faq.q}
+          </summary>
+          <p class="mt-2.5 text-xs sm:text-sm leading-relaxed" style="color: var(--muted, #575A5E);">
+            {faq.a}
+          </p>
+        </details>
+      ))}
+    </section>
+
+    <section
+      class="p-6 rounded-xl flex flex-wrap items-center justify-between gap-4"
+      style="background: var(--surface, #F3F2EE); border: 1px solid var(--border, #C5C3BC);"
+    >
+      <span class="text-sm font-medium" style="color: var(--muted, #575A5E);">
+        Need a quick target lookup or refund detail right now?
+      </span>
+      <div class="flex flex-wrap gap-2.5 font-mono text-xs">
+        <a href="/#lufs-deck" class="px-3.5 py-2 rounded-lg font-bold" style="background: var(--accent, #FF5500); color: #FFFFFF;">
+          LUFSDeck &rarr;
+        </a>
+        <a href="/platforms/" class="px-3.5 py-2 rounded-lg font-semibold" style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);">
+          10 Platforms &rarr;
+        </a>
+        <a href="/standards/" class="px-3.5 py-2 rounded-lg font-semibold" style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);">
+          Standards &rarr;
+        </a>
+        <a href="/refund/" class="px-3.5 py-2 rounded-lg font-semibold" style="background: var(--bg, #E6E5E0); border: 1px solid var(--border, #C5C3BC); color: var(--ink, #252729);">
+          14-Day Refund &rarr;
+        </a>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

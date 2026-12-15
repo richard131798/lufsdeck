@@ -1,0 +1,341 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LufsHardwareDeck from '../../components/LufsHardwareDeck.astro';
+import { SITE } from '../../config/site';
+import { PLATFORM_TARGETS } from '../../data/audio';
+
+const canonical = `${SITE.url}/ja/`;
+const title = 'LUFS ラウドネス計測・音圧チェッカー (ブラウザ完結) | LUFSDeck';
+const description =
+  'YouTube (-14 LUFS)・Spotify・TikTok・国内放送 ARIB TR-B32 (-24 LKFS / -1 dBTP) 対応のブラウザ完結型LUFS計測ツール。音声は一切サーバー送信せずローカルで音圧とトゥルーピークを判定。';
+
+const hreflangs = {
+  en: `${SITE.url}/`,
+  de: `${SITE.url}/de/`,
+  ja: `${SITE.url}/ja/`,
+};
+
+const PLATFORM_NOTES_JA: Record<string, { label: string; norm: string }> = {
+  spotify: { label: 'Spotify 音楽配信', norm: '基準超えはリニアに音量を下げ、静かな曲はリミッター付きで引き上げ。' },
+  youtube: { label: 'YouTube 動画・ショート', norm: '-14 LUFS超えは自動減衰。一方、小さい音は絶対に引き上げられない。' },
+  apple_podcasts: { label: 'Apple Podcasts (音声配信)', norm: '車内やイヤホンでも聞き取りやすい -16 LUFS (+/-1 LU) 基準。' },
+  apple_music: { label: 'Apple Music (サウンドチェック)', norm: '-16 LUFS基準。Apple Digital Mastersは -1.0 dBTP以下が必須。' },
+  tiktok: { label: 'TikTok・Instagram リール', norm: 'スマホスピーカー前提。4-6 LUの引き締まったダイナミクスが有利。' },
+  twitch: { label: 'Twitch・OBS ライブ配信', norm: '叫び声のクリップを防ぐ -1.5 dBTP リミッターと -16 LUFS目安。' },
+  acx: { label: 'Audible / ACX オーディオブック', norm: '-23〜-18 dB RMS (~-20 LUFS)、ピーク -3.0 dB以下を厳格審査。' },
+  netflix: { label: 'Netflix・映像配信シネマ', norm: 'セリフ基準 -27 LKFS (+/-2 LU)、最大トゥルーピーク -2.0 dBTP。' },
+  ebu_r128: { label: 'EBU R128 (欧州テレビ放送)', norm: '-23.0 LUFS (+/-0.5 LU)、-1.0 dBTPの厳密な放送納品基準。' },
+  atsc_a85: { label: 'ATSC A/85 (米国TV / ARIB近似)', norm: '-24.0 LKFS基準。日本のARIB TR-B32 (-24 LKFS / -1.0 dBTP) と同水準。' },
+};
+
+const pluginBoutique = SITE.defaultAffiliates.find((a) => a.slug === 'pluginboutique')!;
+const sweetwater = SITE.defaultAffiliates.find((a) => a.slug === 'sweetwater')!;
+
+const faqsJa = [
+  {
+    q: '日本のテレビ放送規格 ARIB TR-B32 の目標値は何LUFSですか？',
+    a: '国内地上波・BS放送で運用される ARIB TR-B32 は、統合ラウドネス -24.0 LKFS (= -24.0 LUFS)、許容範囲 +/-1.0 LU、最大トゥルーピーク -1.0 dBTP です。本機の ATSC A/85 (-24.0 LKFS) プリセットおよびトゥルーピーク表示 (-1.0 dBTP 判定) で放送納品前の下確認ができます。',
+  },
+  {
+    q: 'ボカロ曲やDTM音源を -7 LUFS くらいまで音圧を上げるとYouTubeやSpotifyで損しますか？',
+    a: '極端に潰した -7 LUFS の音源はYouTubeやSpotify上で約7 dB下げられるため、アタック感の残った -11〜-13 LUFS の曲よりかえって平たく小さく聴こえることがあります。特にトゥルーピークが -1.0 dBTP を超えるとAAC/Opus変換時に音割れするため、-1.0〜-2.0 dBTP の余白確保が重要です。',
+  },
+  {
+    q: '未発表のボカロ新曲やクライアント案件のWAVをアップロードしても安全ですか？',
+    a: 'LUFSDeck はサーバーへ音声を一切送信しません。ITU-R BS.1770-4 のK特性フィルタ処理、トゥルーピーク検出、16/24-bit正規化WAV書き出し、10規格PDFレポート生成まですべてブラウザ内メモリで完結します。',
+  },
+  {
+    q: '無料版と $29 買い切り Broadcast Master Pack の違いは何ですか？',
+    a: '10プラットフォーム対応のリアルタイムLUFS・トゥルーピーク計測、RAW/NORM試聴比較、PNG/Markdown出力は永久無料です。$29 買い切り版 (サブスク無し) では、16/24-bit ローカルWAV正規化書き出しと、クライアント提出用の全10規格PDF-1.4準拠レポート出力が解放されます。',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'LUFSDeck ラウドネス計測・音圧チェッカー',
+    url: canonical,
+    inLanguage: 'ja',
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'JPY' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+      { '@type': 'ListItem', position: 2, name: '日本語 (YouTube / ARIB TR-B32)', item: canonical },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqsJa.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonical={canonical}
+  lang="ja"
+  pageType="home-ja"
+  hreflangs={hreflangs}
+  jsonLd={jsonLd}
+>
+  <!-- Compact Studio Title Strip (matches index.astro so Hardware Deck sits high above the fold with unique #lufs-deck ID) -->
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-2.5 sm:pt-4 pb-0.5 flex flex-wrap items-baseline justify-between gap-2" data-track-sec="ja_hero">
+    <h1 class="text-base sm:text-xl font-bold tracking-tight" style="color:var(--ink)">
+      LUFS ラウドネス計測・音圧チェッカー (ブラウザ完結)
+    </h1>
+    <p class="font-mono text-[10px] sm:text-xs" style="color:var(--ink-muted)">
+      サーバー送信ゼロ · YouTube (-14 LUFS)・Spotify・ARIB TR-B32 (-24 LKFS) 対応
+    </p>
+  </div>
+
+  <!-- Primary Above-the-Fold Hardware Deck (Unique #lufs-deck ID) -->
+  <LufsHardwareDeck lang="ja" initialPlatform="youtube" initialClip="pop-master" />
+
+  <div class="embed-hide mx-auto max-w-5xl px-3 sm:px-5 pt-8 sm:pt-12 space-y-10">
+    <!-- Japanese Mastering & ARIB TR-B32 Focus Cards (Cohesive Light Anodized Cards matching index.astro) -->
+    <section data-track-sec="ja_standards_focus">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="ui-card p-5 space-y-2">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">YOUTUBE / 歌ってみた / ボカロMV</div>
+          <div class="font-mono text-2xl font-bold text-[#0F7A49] tabular-nums">-14.0 LUFS</div>
+          <div class="font-mono text-xs font-bold text-[#CC4100]">最大トゥルーピーク: -1.0 dBTP</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            YouTubeは -14 LUFS を超える動画を自動で下げますが、-20 LUFS 以下の小さい動画は引き上げません。詳細統計情報の Content loudness が 0 dB 付近になるよう仕上げるのが最適です。
+          </p>
+          <a href="/platforms/youtube-lufs/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            YouTube音圧チェック手順 -&gt;
+          </a>
+        </div>
+
+        <div class="ui-card p-5 space-y-2">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">日本国内テレビ放送 (ARIB TR-B32)</div>
+          <div class="font-mono text-2xl font-bold text-[#16181A] tabular-nums">-24.0 LKFS</div>
+          <div class="font-mono text-xs font-bold text-[#CC4100]">許容 +/- 1.0 LU · 最大 -1.0 dBTP</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            地上波・BS・CM搬入で採用される ARIB TR-B32 は ITU-R BS.1770 ベースの -24.0 LKFS (= LUFS) 基準。納品前に ATSC A/85 (-24 LKFS) とトゥルーピーク値を必ず照合してください。
+          </p>
+          <a href="/platforms/atsc-a85-us-tv/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            -24 LKFS 放送基準を確認 -&gt;
+          </a>
+        </div>
+
+        <div class="ui-card p-5 space-y-2 border-l-4 border-l-[#FF5500]">
+          <div class="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C6F73]">SPOTIFY / TIKTOK / DTMマスタリング</div>
+          <div class="font-mono text-2xl font-bold text-[#16181A] tabular-nums">-14.0 LUFS</div>
+          <div class="font-mono text-xs font-bold text-[#0F7A49]">高音圧ロック/ボカロは -2.0 dBTP 推奨</div>
+          <p class="text-xs text-[#4B4E52] leading-relaxed pt-1">
+            -11 LUFS より熱いマスタリングでは、AAC/Ogg 変換時のインターサンプル・クリッピングを防ぐため、最終リミッターの天井を -2.0 dBTP に設定すると高域のザラつきを防げます。
+          </p>
+          <a href="/platforms/spotify-lufs/" class="inline-block font-mono text-xs font-bold text-[#CC4100] hover:text-[#FF5500] hover:underline pt-1">
+            Spotify音圧ペナルティ詳細 -&gt;
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Localized 10-Platform Loudness Matrix -->
+    <section class="space-y-4" data-track-sec="ja_platform_table">
+      <div>
+        <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+          2026年 配信・放送ラウドネス早見表
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-[#16181A] mt-1">
+          主要10プラットフォームの目標LUFS・トゥルーピーク比較
+        </h2>
+      </div>
+
+      <div class="ui-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#0E1113] text-[#CBD5E1] font-mono text-[11px] uppercase tracking-wider">
+                <th class="px-4 py-3">配信先・規格</th>
+                <th class="px-4 py-3">目標値</th>
+                <th class="px-4 py-3">最大 True Peak</th>
+                <th class="px-4 py-3">正規化の挙動・実務メモ</th>
+                <th class="px-4 py-3 text-right">詳細</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#C5C3BC] bg-[#F3F2EE]">
+              {PLATFORM_TARGETS.map((p) => {
+                const ja = PLATFORM_NOTES_JA[p.id];
+                const unit = p.id === 'netflix' || p.id === 'atsc_a85' ? 'LKFS' : 'LUFS';
+                return (
+                  <tr class="hover:bg-[#ECEAE4]">
+                    <td class="px-4 py-3 font-bold text-[#16181A]">
+                      <a href={`/platforms/${p.slug}/`} class="hover:text-[#FF5500]">{ja ? ja.label : p.name}</a>
+                    </td>
+                    <td class="px-4 py-3 font-mono font-bold tabular-nums whitespace-nowrap">
+                      {p.targetLufs.toFixed(1)} {unit}
+                    </td>
+                    <td class="px-4 py-3 font-mono font-bold tabular-nums text-[#FF5500] whitespace-nowrap">
+                      {p.maxTruePeakDb.toFixed(1)} dBTP
+                    </td>
+                    <td class="px-4 py-3 text-[#4B4E52]">{ja ? ja.norm : p.codecNote}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <a href={`/platforms/${p.slug}/`} class="font-mono text-xs font-bold text-[#FF5500] hover:underline">
+                        仕様 -&gt;
+                      </a>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contextual Mastering Plugin & Gear Cards (Japanese Disclosure) -->
+    <section data-track-sec="ja_affiliates">
+      <div class="ui-card p-5 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#C5C3BC] pb-3">
+          <div>
+            <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+              DTM・マスタリング向け定番ツール
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A] mt-0.5">
+              DAW内トゥルーピーク・リミッター &amp; 収録機材
+            </h2>
+          </div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-[#6C6F73]">PR / アフィリエイトリンク</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FF5500] text-white">
+                  VST / AU 正規代理店
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">FabFilter / iZotope / Youlean</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{pluginBoutique.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                ボカロPやマスタリング現場で定番の FabFilter Pro-L 2、iZotope Ozone、Youlean Loudness Meter Pro などの正規プラグインを海外直販セール価格で入手できます。
+              </p>
+            </div>
+            <a
+              href="/api/go?p=pluginboutique&pos=ja_hub"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="keycap orange w-full !py-2.5 !text-xs"
+            >
+              Plugin Boutique でリミッターを探す -&gt;
+            </a>
+          </div>
+
+          <div class="bg-[#F3F2EE] border border-[#C5C3BC] rounded-lg p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#16181A] text-white">
+                  プロオーディオ機材
+                </span>
+                <span class="font-mono text-[11px] text-[#6C6F73]">Shure SM7B / Focusrite / モニター</span>
+              </div>
+              <h3 class="text-base font-extrabold text-[#16181A]">{sweetwater.name}</h3>
+              <p class="text-xs text-[#4B4E52] leading-relaxed">
+                配信・ナレーション収録のノイズフロアを下げるダイナミックマイクやオーディオインターフェースの海外相場と定番構成をチェックできます。
+              </p>
+            </div>
+            <a
+              href="/api/go?p=sweetwater&pos=ja_hub"
+              target="_blank"
+              rel="sponsored nofollow noopener"
+              class="keycap dark w-full !py-2.5 !text-xs"
+            >
+              Sweetwater でスタジオ機材を見る -&gt;
+            </a>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-[#6C6F73] leading-relaxed">
+          広告表記 (PR): 本ページの /api/go 経由リンクはアフィリエイトプログラムを利用しており、購入時に運営者へ紹介料が発生する場合があります (購入者の追加負担はありません)。ラウドネス計測アルゴリズムおよび数値基準は独立して検証しています。
+        </p>
+      </div>
+    </section>
+
+    <!-- Japanese Who Should Skip + Quick Links -->
+    <section data-track-sec="ja_walk_away">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ui-card p-6 border-l-4 border-l-[#FF5500] space-y-3">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FF5500]">
+            導入前の確認 · 向かないケース
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+            ブラウザ計測だけでは足りないケース
+          </h2>
+          <ul class="space-y-2.5 text-sm text-[#252729] list-disc pl-5 leading-relaxed">
+            <li><strong>5.1ch / Dolby Atmos の多チャンネル放送納品:</strong> LUFSDeck はステレオおよびモノラル音源向けです。5.1chサラウンドや国内テレビ局指定の MXF 自動搬入検査には、専用ハードウェアメータまたは Pro Tools / Nuendo のマルチチャンネル検査環境を使用してください。</li>
+            <li><strong>DAWミキシング中のリアルタイム監視:</strong> コンプレッサーやEQのツマミを動かしながら音圧を追う用途では、DAWマスタートラックへのインサート型プラグインが必須です。書き出し後の最終検品に LUFSDeck を併用するのが最短です。</li>
+            <li><strong>2時間超の非圧縮96kHz/32bit長尺ファイル:</strong> ブラウザメモリ容量の上限により、極端に巨大なマルチギガバイトWAVはDAW側のオフライン処理が安定します。</li>
+          </ul>
+        </div>
+
+        <div class="ui-card p-6 space-y-4">
+          <div class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#6C6F73]">
+            関連ページ・プロ機能
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#16181A]">
+            各プラットフォーム仕様 &amp; 買い切りPro版
+          </h2>
+          <ul class="space-y-2.5 text-sm">
+            <li>
+              <a href="/platforms/youtube-lufs/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                YouTube ラウドネス基準 (-14.0 LUFS / -1.0 dBTP) -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/platforms/spotify-lufs/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                Spotify 音圧ペナルティ対策 (-14.0 LUFS / -1.0〜-2.0 dBTP) -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/platforms/tiktok-reels-lufs/" class="block p-3 rounded bg-[#F3F2EE] border border-[#D4D2CB] font-semibold text-[#16181A] hover:border-[#FF5500] hover:text-[#FF5500]">
+                TikTok・Instagram リール向け音圧ガイド -&gt;
+              </a>
+            </li>
+            <li>
+              <a href="/pricing/" class="block p-3 rounded bg-[#FFF4EE] border border-[#FF5500] font-mono font-bold text-[#CC4100] hover:bg-[#FF5500] hover:text-white transition-colors">
+                Broadcast Master Pack ($29 買い切り · サンプルPDF/WAV付) -&gt;
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Japanese FAQ -->
+    <section class="pb-4" data-track-sec="ja_faq">
+      <div class="ui-card p-6 space-y-4">
+        <h2 class="text-xl font-extrabold text-[#16181A]">
+          よくある質問 (LUFS・ARIB TR-B32・音圧調整)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {faqsJa.map((item) => (
+            <details class="bg-[#F3F2EE] border border-[#D4D2CB] rounded-lg p-4" open>
+              <summary class="cursor-pointer font-bold text-sm text-[#16181A] list-none flex items-center justify-between gap-2">
+                <span>{item.q}</span>
+                <span class="faq-icon font-mono text-xs text-[#FF5500] shrink-0" aria-hidden="true"></span>
+              </summary>
+              <p class="mt-2 text-xs sm:text-sm text-[#4B4E52] leading-relaxed">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
